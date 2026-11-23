@@ -1,0 +1,37 @@
+src/tools.mjs
+  s_d7f14fd436c187::t_4998ad5902913c 240-247
+  s_d7f14fd436c187::t_c78ed0909de9a3 159-189
+  s_d7f14fd436c187::t_b760b0f6facc4c 251
+README.md
+  s_d7f14fd436c187::t_87c2f6891483d6 23,60-61,73
+agent/template.json
+  s_d7f14fd436c187::t_e4bd93e44dba67 2,12,14
+package.json
+  s_d7f14fd436c187::t_f93b90ab1c59b8 3
+src/bridge.mjs
+  s_d7f14fd436c187::t_ba97905053687b 10,58,117-122,223,243,268-275
+src/core.mjs
+  s_d7f14fd436c187::t_743ffc04611968 113-117
+src/picker.mjs
+  s_d7f14fd436c187::t_4bed61c3fcf067 67-69
+src/setup.mjs
+  s_d7f14fd436c187::t_fd95f585634dda 53
+src/watch.mjs
+  s_d7f14fd436c187::t_22dc05afca4428 94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "20895cbbe65455a61c7591936d41e52224d9b3f4",
+  "prompts": {},
+  "sessions": {
+    "s_d7f14fd436c187": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7bab6798-01e7-491f-abd6-5e8f6d568d1c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jake Rains <jake@elevenlabs.io>"
+    }
+  }
+}
