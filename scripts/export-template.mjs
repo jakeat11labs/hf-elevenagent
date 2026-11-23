@@ -15,7 +15,7 @@ if (!key) { console.error("No ElevenLabs API key found."); process.exit(2); }
 const a = await api("GET", `/v1/convai/agents/${agentId}`, { key });
 const cc = a.conversation_config;
 const p = cc.agent.prompt;
-const keepPrompt = ["prompt", "llm", "reasoning_effort", "max_tokens", "temperature", "enable_prompt_caching", "ignore_default_personality", "enable_parallel_tool_calls", "cascade_timeout_seconds"];
+const keepPrompt = ["prompt", "llm", "reasoning_effort", "max_tokens", "temperature", "enable_prompt_caching", "ignore_default_personality", "enable_parallel_tool_calls", "cascade_timeout_seconds", "backup_llm_config"];
 const prompt = Object.fromEntries(keepPrompt.filter((k) => p[k] !== undefined && p[k] !== null).map((k) => [k, p[k]]));
 const tools = (p.tools || []).map(({ id, tool_id, ...rest }) => rest);
 

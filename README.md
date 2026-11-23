@@ -2,7 +2,7 @@
 
 Use an **ElevenLabs agent** as your coding agent inside **HyperFrames Studio**.
 
-You type a request in HyperFrames, and the agent edits your project. It can also run HyperFrames checks and renders, and create narration, music and sound effects with ElevenLabs. Every reply ends with a usage line showing tokens, credits and time. You can pick the model and effort from a menu in the terminal.
+You type a request in HyperFrames, and the agent edits your project. It can also run HyperFrames checks and renders, and create narration, music and sound effects with ElevenLabs. Voiceover is saved with each word's timing, so captions and visuals can line up with the words. All audio comes from ElevenLabs, never from HyperFrames' HeyGen media tools. Every reply ends with a usage line showing tokens, credits and time. You can pick the model and effort from a menu in the terminal.
 
 ## What you need
 
@@ -20,7 +20,7 @@ npx --yes --package github:jakeat11labs/hf-elevenagent hf-elevenagent setup
 
 The repository is private, so git on your Mac must be signed in to a GitHub account with access. Two other ways to start setup:
 
-- **From a shared `.tgz` file:** run `npx --yes --package ./hf-elevenagent-0.2.0.tgz hf-elevenagent setup` in the folder that holds it.
+- **From a shared `.tgz` file:** run `npx --yes --package ./hf-elevenagent-0.3.0.tgz hf-elevenagent setup` in the folder that holds it.
 - **From a copy of this folder:** run `node bin/hf-elevenagent.mjs setup`.
 
 The setup walks you through four steps:
@@ -57,6 +57,8 @@ It finishes by showing what to enter in HyperFrames:
 ## Good to know
 
 - **Each request is one ElevenLabs conversation, capped at 2 hours.** The bridge remembers your last few requests per project folder, so follow-ups have context.
+- **If a model is slow to answer, a backup takes that one turn.** ElevenLabs waits up to 15 seconds for a model's first word. After that, Claude Sonnet 5.5 (then Gemini 3.8 Flash) answers instead, and the usage line says so.
+- **If the conversation still fails partway, the bridge picks up where it left off.** It starts a new conversation, tells the agent what already ran, and carries on, up to twice.
 - **The agent runs without asking permission.** It can change files in your project folder, run HyperFrames checks and renders, and generate audio. It can't run other commands or touch files outside the project. Secret files such as `.env` are off limits.
 - **Credits come from the key's account.** That covers the agent's thinking and any audio it generates.
 - **Settings, history, the usage log and the live activity log** live in `~/.hf-elevenagent/`.
@@ -64,9 +66,10 @@ It finishes by showing what to enter in HyperFrames:
 ## If nothing seems to happen
 
 1. **Watch it.** Run `hf-elevenagent watch` in a terminal and send the request again. Each step appears as it happens.
-2. **"The model didn't answer".** ElevenLabs waits up to 15 seconds for a model's first word. Some models at high effort can take longer, and the bridge has already retried once.
+2. **"The model didn't answer" or "stopped partway".** The bridge has already retried, and resumed where it could.
+   - Send "continue" in HyperFrames. Files changed so far are saved, and the agent knows what it did.
    - Pick a lower effort or another model with `hf-elevenagent`.
-   - Run `hf-elevenagent doctor`. It flags agents still on the old 4-second wait, and `hf-elevenagent setup` fixes them.
+   - Run `hf-elevenagent doctor`. It flags agents missing the 15-second wait, the backup models or the current instructions, and `hf-elevenagent setup` fixes them.
 
 ## For maintainers
 

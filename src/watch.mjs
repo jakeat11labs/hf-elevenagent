@@ -77,6 +77,7 @@ export async function watch(argv) {
       }
       case "connected": print(c.faint(`  ${clock(e.t)}  connected · ${e.conversation_id}`)); break;
       case "retry": print(c.yellow(`  ${clock(e.t)}  ↻ model didn't answer (${e.why}); retrying`)); break;
+      case "resume": print(c.yellow(`  ${clock(e.t)}  ↻ model stopped partway (${e.why}); picking up where it left off`)); break;
       case "tool": run.pending.set(e.id, { step: e.step, t: e.t, quiet: e.quiet }); break;
       case "tool_done": {
         const p = run.pending.get(e.id); run.pending.delete(e.id);
@@ -103,6 +104,8 @@ export async function watch(argv) {
         if (e.tool_calls != null) bits.push(`${e.tool_calls} tool call${e.tool_calls === 1 ? "" : "s"}`);
         if (e.files_changed?.length) bits.push(`${e.files_changed.length} file${e.files_changed.length === 1 ? "" : "s"} changed`);
         if (e.credits != null) bits.push(`${e.credits} credits`);
+        if (e.backup?.length) bits.push(`backup ${e.backup.join(", ")} stepped in`);
+        if (e.resumes) bits.push(`resumed ${e.resumes}×`);
         if (run.context?.tokens) bits.push(`context ${kfmt(run.context.tokens)} / ${kfmt(run.context.limit)}`);
         const ok = !e.error && ["complete", "idle", "closed"].includes(e.reason);
         print((ok ? c.green("  ✓ done") : c.red(`  ✗ ${e.reason === "stopped" ? "stopped" : "failed"}`)) + c.gray("  " + bits.join(" · ")));

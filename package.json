@@ -1,6 +1,6 @@
 {
   "name": "hf-elevenagent",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Run an ElevenLabs agent as a HyperFrames Studio custom agent, with a guided setup and a model picker.",
   "private": true,
   "type": "module",

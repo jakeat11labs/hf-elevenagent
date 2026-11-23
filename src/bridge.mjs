@@ -15,9 +15,11 @@ function summarizeCharging(details) {
   const ch = md.charging || {};
   const tokens = { input: 0, cache_read: 0, cache_write: 0, output: 0 };
   let model = null;
+  const models = [];
   for (const phase of Object.values(ch.llm_usage || {})) {
     for (const [name, u] of Object.entries(phase?.model_usage || {})) {
       model = model || name;
+      if (!models.includes(name)) models.push(name);
       tokens.input += u.input?.tokens || 0;
       tokens.cache_read += u.input_cache_read?.tokens || 0;
       tokens.cache_write += u.input_cache_write?.tokens || 0;
@@ -25,9 +27,19 @@ function summarizeCharging(details) {
     }
   }
   return {
-    credits: typeof md.cost === "number" ? md.cost : null, llm_usd: typeof ch.llm_price === "number" ? ch.llm_price : null, tokens, model,
+    credits: typeof md.cost === "number" ? md.cost : null, llm_usd: typeof ch.llm_price === "number" ? ch.llm_price : null, tokens, model, models,
     status: details?.status, termination: md.termination_reason || null, error: md.error || null,
   };
+}
+function mergeCharging(list) {
+  const xs = list.filter(Boolean);
+  if (!xs.length) return null;
+  const sum = (f) => xs.some((x) => f(x) != null) ? xs.reduce((n, x) => n + (f(x) || 0), 0) : null;
+  const tokens = {};
+  for (const k of ["input", "cache_read", "cache_write", "output"]) tokens[k] = xs.reduce((n, x) => n + (x.tokens?.[k] || 0), 0);
+  const last = xs.at(-1);
+  return { credits: sum((x) => x.credits), llm_usd: sum((x) => x.llm_usd), tokens, model: xs.find((x) => x.model)?.model || null,
+    models: [...new Set(xs.flatMap((x) => x.models || []))], status: last.status, termination: last.termination, error: last.error };
 }
 export async function fetchCharging(key, conversationId, attempts = 4) {
   let last = null;
@@ -54,7 +66,7 @@ async function converse({ key, agentId, envelope, promptOverride, tools, log }) 
     return { fatal: msg };
   }
 
-  const state = { conversationId: null, pending: 0, toolCalls: 0, completeSinceTool: false, textSinceTool: false, sawComplete: false, replies: [], contextUsage: null, error: null, closeReason: "" };
+  const state = { conversationId: null, steps: [], pending: 0, toolCalls: 0, completeSinceTool: false, textSinceTool: false, sawComplete: false, replies: [], contextUsage: null, error: null, closeReason: "" };
   let finishTimer = null, done;
   const finished = new Promise((r) => (done = r));
   const ws = new WebSocket(signed.signed_url);
@@ -142,8 +154,13 @@ async function converse({ key, agentId, envelope, promptOverride, tools, log }) 
         }
         const first = String(result).split("\n")[0];
         log({ type: "tool_done", id: call.tool_call_id, name: call.tool_name, ok: !isError, ms: Date.now() - t0, summary: clip(first, 200) });
+        state.steps.push(`${call.tool_name} ${clip(JSON.stringify(params), 160)} → ${isError ? "failed" : "ok"}: ${clip(first, 160)}`);
         send({ type: "client_tool_result", tool_call_id: call.tool_call_id, result: String(result), is_error: isError });
         state.pending--;
+        // Test hook: drop the connection after N tool results, as a mid-run model failure would.
+        if (process.env.HF_ELEVENAGENT_TEST_DROP_AFTER && state.toolCalls >= +process.env.HF_ELEVENAGENT_TEST_DROP_AFTER && !process.env.HF_ELEVENAGENT_TEST_DROPPED) {
+          process.env.HF_ELEVENAGENT_TEST_DROPPED = "1"; state.closeReason = "test drop"; done("closed"); break;
+        }
         settle();
         break;
       }
@@ -211,52 +228,84 @@ export async function run(argv) {
   const started = Date.now();
   log({ type: "start", project: path.basename(root), folder: root, model: model || "agent default", effort, request: clip(requestOnly, 600), pid: process.pid });
 
-  // If the model fails before doing anything (it happens with slow-thinking
-  // models), try once more before giving up.
-  let attempt = await converse({ key, agentId, envelope, promptOverride, tools, log });
-  let charging = attempt.state ? await fetchCharging(key, attempt.state.conversationId, attempt.state.toolCalls || attempt.state.replies.length ? 4 : 2) : null;
-  const silent = (a) => a.state && a.state.toolCalls === 0 && a.state.replies.length === 0;
-  if (!attempt.fatal && silent(attempt)) {
-    const why = charging?.termination || attempt.state.closeReason || "no reply";
-    out(`› The model didn't answer (${why}). Trying once more…`);
-    log({ type: "retry", why });
-    attempt = await converse({ key, agentId, envelope, promptOverride, tools, log });
-    charging = attempt.state ? await fetchCharging(key, attempt.state.conversationId) : null;
+  // Slow-thinking models sometimes fail to start a reply in time and ElevenLabs
+  // ends the conversation. If that happens before any work, try once more. If it
+  // happens partway through, start a new conversation that is told what already
+  // ran, so the work carries on instead of stopping.
+  const attempts = [];
+  let fatal = null, resume = null, retries = 0, resumes = 0;
+  const silent = (a) => a.state.toolCalls === 0 && a.state.replies.length === 0;
+  for (;;) {
+    const a = await converse({ key, agentId, envelope: resume ? { ...envelope, resume_after_failure: resume } : envelope, promptOverride, tools, log });
+    if (a.fatal) { fatal = a.fatal; break; }
+    if (!a.state.conversationId) { attempts.push(a); break; }
+    a.charging = await fetchCharging(key, a.state.conversationId, silent(a) ? 2 : 4);
+    attempts.push(a);
+    const why = a.charging?.termination || a.state.closeReason || "it stopped without a reply";
+    if (silent(a)) {
+      if (retries++ >= 1) break;
+      out(`› The model didn't answer (${why}). Trying once more…`);
+      log({ type: "retry", why });
+      continue;
+    }
+    const finished = ["complete", "idle", "timeout"].includes(a.reason) || (a.state.completeSinceTool && a.state.textSinceTool);
+    if (finished || resumes >= 2) break;
+    resumes++;
+    out(`› The model stopped partway (${why}). Picking up where it left off…`);
+    log({ type: "resume", why });
+    resume = {
+      note: "An earlier attempt at this same request stopped partway because the model service failed, not because of anything in the project. The steps below already ran on this computer and their file changes are saved. Continue the request from where it stopped: re-read only what you need, don't redo finished work, then finish and give the final answer as usual.",
+      steps_already_done: attempts.flatMap((x) => x.state.steps).slice(-80),
+      files_already_changed: [...ctx.changed],
+      replies_so_far: attempts.flatMap((x) => x.state.replies).map((r) => clip(r, 600)).slice(-6),
+    };
   }
   stopRenders();
   const seconds = Math.round((Date.now() - started) / 100) / 10;
 
-  if (attempt.fatal) { out(attempt.fatal); log({ type: "end", reason: "error", error: attempt.fatal, seconds }); return 1; }
-  const { state, reason } = attempt;
-  if (!state.conversationId) { out(state.error || "The agent did not start."); log({ type: "end", reason: "error", error: state.error, seconds }); return 1; }
+  if (fatal) { out(fatal); log({ type: "end", reason: "error", error: fatal, seconds }); return 1; }
+  const last = attempts.at(-1);
+  if (!last.state.conversationId) { out(last.state.error || "The agent did not start."); log({ type: "end", reason: "error", error: last.state.error, seconds }); return 1; }
 
-  const usedModel = charging?.model || model;
+  const charging = mergeCharging(attempts.map((a) => a.charging));
+  const toolCalls = attempts.reduce((n, a) => n + a.state.toolCalls, 0);
+  const replies = attempts.flatMap((a) => a.state.replies);
+  const { reason } = last;
+  const usedModel = model || charging?.model;
+  const backup = model && charging ? charging.models.filter((x) => x !== model) : [];
+  const why = last.charging?.termination || last.state.closeReason || "the conversation ended without a reply";
   let failure = null;
-  if (silent(attempt)) {
-    const why = charging?.termination || state.closeReason || "the conversation ended without a reply";
+  if (toolCalls === 0 && replies.length === 0) {
     failure = `The model (${usedModel || "agent default"}${effort ? ` · ${effort}` : ""}) didn't answer: ${why}.`;
     out(`✗ ${failure}\n  Try again, or pick a lower effort or another model: run hf-elevenagent in a terminal.`);
+  } else if (!(["complete", "idle", "timeout"].includes(reason) || (last.state.completeSinceTool && last.state.textSinceTool))) {
+    failure = `The model stopped partway (${why}) and didn't recover after ${resumes} restart${resumes === 1 ? "" : "s"}.`;
+    out(`✗ ${failure}\n  The files changed so far are saved. Send "continue" to carry on, or pick a lower effort or another model: run hf-elevenagent in a terminal.`);
   } else if (reason === "timeout") out("The conversation hit the 2-hour limit and was stopped.");
-  else if (reason === "error" && state.error) out(state.error);
-  else if (charging?.status === "failed" && charging.termination) out(`✗ The conversation ended early: ${charging.termination}.`);
+  else if (reason === "error" && last.state.error) out(last.state.error);
 
-  // Remember this request so the next one has context.
-  const finalText = state.replies.at(-1) || "";
-  if (!fresh && !failure) {
-    const entry = { request: clip(requestOnly, 1500), result: clip(finalText, 2000), files_changed: [...ctx.changed].slice(0, 40) };
+  // Remember this request so the next one has context (partial work counts:
+  // a follow-up "continue" needs to know what was done).
+  const finalText = replies.at(-1) || "";
+  if (!fresh && (toolCalls || replies.length)) {
+    const entry = { request: clip(requestOnly, 1500), result: clip(failure ? `(stopped partway) ${finalText}` : finalText, 2000), files_changed: [...ctx.changed].slice(0, 40) };
     history[root] = [...(history[root] || []), entry].slice(-20);
     writeJson(HISTORY, history);
   }
+  const state = { conversationId: last.state.conversationId, toolCalls, contextUsage: last.state.contextUsage };
+  const conversationIds = attempts.map((a) => a.state.conversationId).filter(Boolean);
 
   const row = {
     at: new Date().toISOString(), agent_id: agentId, model: usedModel, effort, folder: root, conversation_id: state.conversationId,
-    seconds, end: failure ? "model_failed" : reason, tool_calls: state.toolCalls, files_changed: ctx.changed.size, generated: ctx.generated,
+    ...(conversationIds.length > 1 ? { conversation_ids: conversationIds } : {}), seconds, end: failure ? "model_failed" : reason, tool_calls: state.toolCalls, files_changed: ctx.changed.size, generated: ctx.generated,
     renders: ctx.renderOutputs, charging, context_usage: state.contextUsage,
   };
   fs.mkdirSync(HOME_DIR, { recursive: true, mode: 0o700 });
   fs.appendFileSync(USAGE_LOG, JSON.stringify(row) + "\n");
 
   const bits = ["ElevenAgents" + (usedModel ? ` · ${usedModel}${effort ? ` ${effort}` : ""}` : ""), `${state.toolCalls} tool call${state.toolCalls === 1 ? "" : "s"}`];
+  if (backup.length) bits.push(`backup ${backup.join(", ")} took slow turns`);
+  if (resumes) bits.push(`resumed ${resumes}×`);
   if (charging && (charging.tokens.input || charging.tokens.output)) {
     const t = charging.tokens;
     bits.push(`${kfmt(t.input + t.cache_write)} in / ${kfmt(t.output)} out · ${kfmt(t.cache_read)} cached`);
@@ -265,7 +314,7 @@ export async function run(argv) {
   bits.push(`${seconds}s`);
   out(`\n— ${bits.join(" · ")}`);
   log({ type: "end", reason: failure ? "model_failed" : reason, error: failure, seconds, tool_calls: state.toolCalls,
-    files_changed: [...ctx.changed], credits: charging?.credits ?? null, tokens: charging?.tokens || null, model: usedModel });
+    files_changed: [...ctx.changed], credits: charging?.credits ?? null, tokens: charging?.tokens || null, model: usedModel, backup, resumes });
   return failure || reason === "error" || reason === "timeout" ? 1 : 0;
 }
 

@@ -19,6 +19,8 @@ export class Project {
     this.readOnly = readOnly;
     this.guidePaths = guidePaths; // absolute .md files the request named
     this.skillRoots = [path.join(os.homedir(), ".claude", "skills"), path.join(os.homedir(), ".agents", "skills")];
+    // HyperFrames' own bundled guides are read-only reference material too.
+    this.guideRoots = [...this.skillRoots, path.join(os.homedir(), "Library", "Application Support", "HyperFrames", "guides")];
   }
   inside(abs) { return abs === this.root || abs.startsWith(this.root + path.sep); }
   // Resolve a project-relative path; follows symlinks of existing parents.
@@ -47,9 +49,10 @@ export class Project {
       throw new Error(`No guide at ${p}.`);
     }
     if (typeof p === "string" && path.isAbsolute(p)) {
-      const abs = path.resolve(p);
-      const ok = abs.endsWith(".md") && (this.guidePaths.has(abs) || this.skillRoots.some((r) => abs.startsWith(r + path.sep)));
-      if (!ok) throw new Error("Absolute paths are limited to the Markdown guides named in the request.");
+      const abs = path.resolve(p); // not realpath: installed skills are often symlinks
+      const ok = abs.endsWith(".md") && (this.guidePaths.has(abs) || this.guideRoots.some((r) => abs.startsWith(r + path.sep)));
+      if (!ok) throw new Error("Absolute paths are limited to Markdown guides: the ones named in the request, installed skills, and HyperFrames' own guides.");
+      if (!fs.existsSync(abs)) throw new Error(`No guide at ${p}.`);
       return { abs, rel: p };
     }
     return this.resolve(p);
@@ -131,6 +134,21 @@ function mp3Seconds(abs) {
     p.on("close", () => { const v = parseFloat(s); resolve(Number.isFinite(v) ? Math.round(v * 100) / 100 : null); });
   });
 }
+// Character timings from ElevenLabs → [{ text, start, end }] per word.
+function wordTimings(al) {
+  if (!al?.characters?.length) return [];
+  const words = [];
+  let cur = null;
+  al.characters.forEach((ch, i) => {
+    const s = al.character_start_times_seconds[i], e = al.character_end_times_seconds[i];
+    if (/\s/.test(ch)) { if (cur) { words.push(cur); cur = null; } return; }
+    if (!cur) cur = { text: "", start: s, end: e };
+    cur.text += ch; cur.end = e;
+  });
+  if (cur) words.push(cur);
+  return words.map((w) => ({ text: w.text, start: Math.round(w.start * 1000) / 1000, end: Math.round(w.end * 1000) / 1000 }));
+}
+
 async function saveAudio(target, buf) {
   await fsp.mkdir(path.dirname(target.abs), { recursive: true });
   await fsp.writeFile(target.abs, buf);
@@ -267,11 +285,22 @@ export function makeTools(project, ctx) {
         if (typeof text !== "string" || !text.trim() || text.length > 2000) throw new Error("text must be 1–2000 characters.");
         if (typeof voice_id !== "string" || !voice_id) throw new Error("voice_id is required (from list_voices).");
         const t = assetTarget(project, output);
-        const buf = await api("POST", `/v1/text-to-speech/${encodeURIComponent(voice_id)}?output_format=mp3_44100_128`, {
-          key: ctx.key, body: { text, model_id: ctx.cfg.tts_model }, timeoutMs: TOOL_BUDGET_MS, raw: true,
+        // With timestamps, so the narration comes with each word's timing for
+        // captions and for landing visuals on the words.
+        const j = await api("POST", `/v1/text-to-speech/${encodeURIComponent(voice_id)}/with-timestamps?output_format=mp3_44100_128`, {
+          key: ctx.key, body: { text, model_id: ctx.cfg.tts_model }, timeoutMs: TOOL_BUDGET_MS,
         });
+        const buf = Buffer.from(j.audio_base64 || "", "base64");
+        if (!buf.length) throw new Error("ElevenLabs returned no audio.");
         ctx.changed.add(t.rel); ctx.generated.push(t.rel);
-        return saveAudio(t, buf);
+        const saved = await saveAudio(t, buf);
+        const words = wordTimings(j.alignment || j.normalized_alignment);
+        if (!words.length) return saved;
+        const wt = project.resolve(t.rel.replace(/\.mp3$/i, ".words.json"), { write: true });
+        await fsp.writeFile(wt.abs, JSON.stringify({ audio: t.rel, words }, null, 1));
+        ctx.changed.add(wt.rel);
+        const preview = words.slice(0, 6).map((w) => `${w.text}@${w.start}`).join(" ");
+        return `${saved} Word timings (seconds) for ${words.length} words saved to ${wt.rel}; read it to time captions or visuals. First words: ${preview}${words.length > 6 ? " …" : ""}`;
       },
     },
     create_sound_effect: {

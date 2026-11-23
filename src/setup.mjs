@@ -44,6 +44,14 @@ async function findAgents(key) {
   return found.filter((f) => f.compatible).sort((x, y) => (y.issues.length === 0) - (x.issues.length === 0));
 }
 
+// When the chosen model takes longer than 15s to start a reply (slow-thinking
+// models at high effort, on a big context), ElevenLabs hands that one turn to
+// these instead of ending the conversation.
+export const BACKUP_LLMS = { preference: "override", order: ["claude-sonnet-5-5", "gemini-3.8-flash"] };
+
+// Present in the current instructions; an agent without it gets the template's.
+const PROMPT_MARK = "ElevenLabs is the only source for generated media here.";
+
 export function evaluate(agent) {
   const cc = agent.conversation_config || {};
   const have = new Set((cc.agent?.prompt?.tools || []).map((t) => t.name));
@@ -54,6 +62,8 @@ export function evaluate(agent) {
   if (!ov.agent?.prompt?.llm || !ov.agent?.prompt?.reasoning_effort) issues.push("model switching is off");
   if (!cc.conversation?.text_only) issues.push("not text-only");
   if ((cc.agent?.prompt?.cascade_timeout_seconds ?? 4) < 15) issues.push("slow models time out");
+  if (cc.agent?.prompt?.backup_llm_config?.preference === "disabled") issues.push("no backup model");
+  if (!(cc.agent?.prompt?.prompt || "").includes(PROMPT_MARK)) issues.push("older instructions");
   return {
     id: agent.agent_id, name: agent.name, model: cc.agent?.prompt?.llm, effort: cc.agent?.prompt?.reasoning_effort,
     compatible: missing.length === 0, missing, issues, overrides: agent.platform_settings?.overrides || {},
@@ -69,7 +79,8 @@ export async function tuneUp(key, found) {
   await api("PATCH", `/v1/convai/agents/${found.id}`, { key, body: {
     conversation_config: {
       conversation: { text_only: true, max_duration_seconds: 7200 },
-      agent: { prompt: { cascade_timeout_seconds: 15 } },
+      agent: { prompt: { cascade_timeout_seconds: 15, backup_llm_config: BACKUP_LLMS,
+        ...(found.issues?.includes("older instructions") ? { prompt: TEMPLATE.prompt.prompt } : {}) } },
     },
     platform_settings: { overrides },
   } });
