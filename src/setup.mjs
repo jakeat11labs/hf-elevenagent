@@ -50,7 +50,7 @@ async function findAgents(key) {
 export const BACKUP_LLMS = { preference: "override", order: ["claude-sonnet-5-5", "gemini-3.8-flash"] };
 
 // Present in the current instructions; an agent without it gets the template's.
-const PROMPT_MARK = "ElevenLabs is the only source for generated media here.";
+const PROMPT_MARK = "content \"@draft\"";
 
 export function evaluate(agent) {
   const cc = agent.conversation_config || {};

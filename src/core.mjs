@@ -110,9 +110,9 @@ export const fmtCtx = (n) => (!n ? "" : n >= 1_000_000 ? `${Math.round(n / 100_0
 export const EFFORT_NOTES = {
   none: "no extra thinking, fastest",
   minimal: "barely any thinking",
-  low: "light thinking, quick edits",
-  medium: "balanced, everyday edits",
-  high: "careful, a good default for builds",
-  xhigh: "very thorough, slower",
-  max: "the most thinking, slowest and priciest",
+  low: "light thinking, fastest builds",
+  medium: "balanced, the best choice for builds",
+  high: "careful, but big builds can time out",
+  xhigh: "very thorough; big builds usually time out",
+  max: "the most thinking; big builds usually time out",
 };

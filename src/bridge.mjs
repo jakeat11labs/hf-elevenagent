@@ -7,7 +7,7 @@ import path from "node:path";
 import {
   HOME_DIR, HISTORY, USAGE_LOG, api, apiKey, config, readJson, writeJson, out, clip, sleep, kfmt, checkChoice,
 } from "./core.mjs";
-import { Project, makeTools, stopRenders, CHECKS } from "./tools.mjs";
+import { Project, Drafts, makeTools, stopRenders, CHECKS } from "./tools.mjs";
 import { activity, newRunId } from "./activity.mjs";
 
 function summarizeCharging(details) {
@@ -55,7 +55,7 @@ export async function fetchCharging(key, conversationId, attempts = 4) {
 }
 
 // One conversation attempt. Returns what happened; prints as it goes.
-async function converse({ key, agentId, envelope, promptOverride, tools, log }) {
+async function converse({ key, agentId, envelope, promptOverride, tools, drafts, log }) {
   let signed;
   try {
     signed = await api("GET", `/v1/convai/conversation/get-signed-url?agent_id=${encodeURIComponent(agentId)}`, { key, timeoutMs: 15_000 });
@@ -114,8 +114,12 @@ async function converse({ key, agentId, envelope, promptOverride, tools, log }) 
         send({ type: "pong", event_id: ev.ping_event?.event_id });
         break;
       case "agent_response": {
-        const text = (ev.agent_response_event?.agent_response || "").trim();
-        if (text) { out(text); state.replies.push(text); state.textSinceTool = true; log({ type: "say", text: clip(text, 4000) }); }
+        const raw = (ev.agent_response_event?.agent_response || "").trim();
+        const { shown, found } = drafts.take(raw);
+        for (const d of found) { out(`› Drafted ${d.rel} (${d.lines} lines)`); log({ type: "draft", path: d.rel, lines: d.lines }); }
+        const text = shown.trim();
+        if (text) { out(text); state.replies.push(text); log({ type: "say", text: clip(text, 4000) }); }
+        if (raw) state.textSinceTool = true;
         settle();
         break;
       }
@@ -216,7 +220,7 @@ export async function run(argv) {
     current_user_request: stdin.trim(),
   };
 
-  const ctx = { key, cfg, assets: assets && !readOnly, changed: new Set(), generated: [], renderOutputs: [] };
+  const ctx = { key, cfg, assets: assets && !readOnly, changed: new Set(), generated: [], renderOutputs: [], drafts: new Drafts() };
   const tools = makeTools(project, ctx);
 
   const choiceError = await checkChoice(key, agentId, model, effort);
@@ -236,7 +240,7 @@ export async function run(argv) {
   let fatal = null, resume = null, retries = 0, resumes = 0;
   const silent = (a) => a.state.toolCalls === 0 && a.state.replies.length === 0;
   for (;;) {
-    const a = await converse({ key, agentId, envelope: resume ? { ...envelope, resume_after_failure: resume } : envelope, promptOverride, tools, log });
+    const a = await converse({ key, agentId, envelope: resume ? { ...envelope, resume_after_failure: resume } : envelope, promptOverride, tools, drafts: ctx.drafts, log });
     if (a.fatal) { fatal = a.fatal; break; }
     if (!a.state.conversationId) { attempts.push(a); break; }
     a.charging = await fetchCharging(key, a.state.conversationId, silent(a) ? 2 : 4);
@@ -261,6 +265,14 @@ export async function run(argv) {
     };
   }
   stopRenders();
+  // A drafted file the agent never saved: save it, since the block names its path.
+  if (!readOnly) for (const rel of ctx.drafts.unsaved()) {
+    try {
+      const r = await tools.write_file.run({ path: rel, content: "@draft", overwrite: true });
+      out(`› Saved drafted ${rel} (the agent drafted it but didn't save it). ${r}`);
+      log({ type: "tool_done", id: "autosave-" + rel, name: "write_file", ok: true, ms: 0, summary: `autosaved ${rel}` });
+    } catch (e) { out(`  ✗ Couldn't save drafted ${rel}: ${clip(e.message, 200)}`); }
+  }
   const seconds = Math.round((Date.now() - started) / 100) / 10;
 
   if (fatal) { out(fatal); log({ type: "end", reason: "error", error: fatal, seconds }); return 1; }

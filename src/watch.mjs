@@ -91,6 +91,7 @@ export async function watch(argv) {
         print(`  ${c.faint(clock(e.t))}  ${e.ok ? c.green("✓") : c.red("✗")} ${step}${c.faint("  " + dur(e.ms))}${detail ? "  " + detail : ""}`);
         break;
       }
+      case "draft": print(c.faint(`  ${clock(e.t)}  ✎ drafted ${e.path} (${e.lines} lines)`)); break;
       case "say":
         print("");
         for (const l of wrap(e.text, "  │ ", width())) print(c.accent("  │ ") + l.slice(4));

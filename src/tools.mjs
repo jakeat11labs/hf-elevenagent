@@ -156,6 +156,37 @@ async function saveAudio(target, buf) {
   return `Saved ${target.rel} (${(buf.length / 1024).toFixed(0)} KB${secs ? `, ${secs}s long` : ""}).`;
 }
 
+// ---------- drafted files ----------
+// Files the agent writes in its reply text as ```lang file=path blocks.
+export class Drafts {
+  constructor() { this.blocks = new Map(); this.saved = new Set(); this.waiters = new Map(); }
+  static norm(p) { return String(p).trim().replace(/^["']|["']$/g, "").replace(/^\.\//, ""); }
+  // Pull drafted blocks out of a reply; returns the reply with each block replaced by a short note.
+  take(text) {
+    const found = [];
+    const shown = text.replace(/```[^\n`]*?\bfile=("[^"]+"|'[^']+'|[^\s`]+)[^\n]*\n([\s\S]*?)\n?```/g, (_, p, body) => {
+      const rel = Drafts.norm(p);
+      this.blocks.set(rel, body.endsWith("\n") ? body : body + "\n");
+      this.saved.delete(rel);
+      found.push({ rel, lines: body.split("\n").length });
+      for (const w of this.waiters.get(rel) || []) w();
+      this.waiters.delete(rel);
+      return "";
+    });
+    return { shown, found };
+  }
+  wait(rel, ms) {
+    if (this.blocks.has(rel)) return Promise.resolve(this.blocks.get(rel));
+    return new Promise((resolve) => {
+      const t = setTimeout(() => resolve(this.blocks.get(rel) ?? null), ms);
+      const list = this.waiters.get(rel) || [];
+      list.push(() => { clearTimeout(t); resolve(this.blocks.get(rel)); });
+      this.waiters.set(rel, list);
+    });
+  }
+  unsaved() { return [...this.blocks.keys()].filter((r) => !this.saved.has(r)); }
+}
+
 // ---------- the agent's client tools ----------
 export function makeTools(project, ctx) {
   const needWrite = () => { if (project.readOnly) throw new Error("Read-only mode: writes and commands are not allowed."); };
@@ -206,10 +237,18 @@ export function makeTools(project, ctx) {
         needWrite();
         if (typeof content !== "string") throw new Error("content is required.");
         const f = project.resolve(p, { write: true });
+        // content "@draft": take the file from the agent's reply text, where it
+        // wrote it as a fenced block tagged file=<path>. Long tool arguments time
+        // out on ElevenLabs; reply text streams without that limit.
+        if (content.trim() === "@draft") {
+          const draft = await ctx.drafts.wait(f.rel, 15_000);
+          if (draft == null) throw new Error(`No drafted block for ${f.rel} in your reply. Put the full file in your reply as one fenced block whose info string includes file=${f.rel}, then call write_file again with content "@draft".`);
+          content = draft;
+        }
         if (fs.existsSync(f.abs) && !overwrite) throw new Error(`${f.rel} exists; read it first and pass overwrite=true to replace it.`);
         await fsp.mkdir(path.dirname(f.abs), { recursive: true });
         await fsp.writeFile(f.abs, content, "utf8");
-        ctx.changed.add(f.rel);
+        ctx.changed.add(f.rel); ctx.drafts.saved.add(f.rel);
         return `Wrote ${f.rel} (${Buffer.byteLength(content)} bytes, ${content.split("\n").length} lines).`;
       },
     },
