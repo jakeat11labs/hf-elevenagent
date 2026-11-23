@@ -9,6 +9,7 @@ const HELP = `hf-elevenagent ${VERSION} — an ElevenLabs agent as a HyperFrames
 
   hf-elevenagent setup            guided setup: key, agent in your workspace, install
   hf-elevenagent                  (in a terminal) pick the model and effort
+  hf-elevenagent watch            follow the agent live while HyperFrames works
   hf-elevenagent doctor           check that everything is working
   hf-elevenagent usage [--days N] credits and tokens per day
   hf-elevenagent models           list models and their effort levels
@@ -28,6 +29,7 @@ export async function main(argv) {
   if (cmd === "uninstall") return (await import("./setup.mjs")).uninstall(argv.slice(1));
   if (cmd === "pick" || (!cmd && process.stdin.isTTY && process.stdout.isTTY)) return (await import("./picker.mjs")).pick();
   if (cmd === "usage") return (await import("./bridge.mjs")).showUsage(argv.slice(1));
+  if (cmd === "watch") return (await import("./watch.mjs")).watch(argv.slice(1));
   if (cmd === "help" || cmd === "-h" || cmd === "--help") { out(HELP); return 0; }
   if (cmd === "version" || cmd === "--version" || cmd === "-v") { out(VERSION); return 0; }
   if (cmd === "assets") {

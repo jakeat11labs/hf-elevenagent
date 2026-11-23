@@ -44,7 +44,7 @@ async function findAgents(key) {
   return found.filter((f) => f.compatible).sort((x, y) => (y.issues.length === 0) - (x.issues.length === 0));
 }
 
-function evaluate(agent) {
+export function evaluate(agent) {
   const cc = agent.conversation_config || {};
   const have = new Set((cc.agent?.prompt?.tools || []).map((t) => t.name));
   const missing = TEMPLATE.tools.map((t) => t.name).filter((n) => !have.has(n));
@@ -53,20 +53,24 @@ function evaluate(agent) {
   if ((cc.conversation?.max_duration_seconds || 600) < 7200) issues.push(`requests stop after ${Math.round((cc.conversation?.max_duration_seconds || 600) / 60)} min`);
   if (!ov.agent?.prompt?.llm || !ov.agent?.prompt?.reasoning_effort) issues.push("model switching is off");
   if (!cc.conversation?.text_only) issues.push("not text-only");
+  if ((cc.agent?.prompt?.cascade_timeout_seconds ?? 4) < 15) issues.push("slow models time out");
   return {
     id: agent.agent_id, name: agent.name, model: cc.agent?.prompt?.llm, effort: cc.agent?.prompt?.reasoning_effort,
     compatible: missing.length === 0, missing, issues, overrides: agent.platform_settings?.overrides || {},
   };
 }
 
-async function tuneUp(key, found) {
+export async function tuneUp(key, found) {
   const overrides = structuredClone(found.overrides || {});
   overrides.conversation_config_override ??= {};
   const o = overrides.conversation_config_override;
   o.agent ??= {}; o.agent.prompt ??= {}; o.conversation ??= {};
   o.agent.prompt.llm = true; o.agent.prompt.reasoning_effort = true; o.conversation.text_only = true;
   await api("PATCH", `/v1/convai/agents/${found.id}`, { key, body: {
-    conversation_config: { conversation: { text_only: true, max_duration_seconds: 7200 } },
+    conversation_config: {
+      conversation: { text_only: true, max_duration_seconds: 7200 },
+      agent: { prompt: { cascade_timeout_seconds: 15 } },
+    },
     platform_settings: { overrides },
   } });
 }
@@ -217,7 +221,7 @@ async function setupInteractive() {
       agentId = f.id; agentNote = `using “${f.name}”`;
       if (f.issues.length) {
         const fix = await pickList({ header: header(2, `“${f.name}” ${f.issues.join(", ")}`), items: [
-          { value: true, label: "Fix it", detail: c.gray("2-hour limit, allow model and effort switching") },
+          { value: true, label: "Fix it", detail: c.gray("2-hour limit, model switching, 15s wait for slow models") },
           { value: false, label: "Leave it as is", detail: c.gray("it still works, with those limits") },
         ] });
         if (fix === undefined) return { cancelled: true };

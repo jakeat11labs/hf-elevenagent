@@ -20,7 +20,7 @@ npx --yes --package github:jakeat11labs/hf-elevenagent hf-elevenagent setup
 
 The repository is private, so git on your Mac must be signed in to a GitHub account with access. Two other ways to start setup:
 
-- **From a shared `.tgz` file:** run `npx --yes --package ./hf-elevenagent-0.1.0.tgz hf-elevenagent setup` in the folder that holds it.
+- **From a shared `.tgz` file:** run `npx --yes --package ./hf-elevenagent-0.2.0.tgz hf-elevenagent setup` in the folder that holds it.
 - **From a copy of this folder:** run `node bin/hf-elevenagent.mjs setup`.
 
 The setup walks you through four steps:
@@ -45,6 +45,7 @@ It finishes by showing what to enter in HyperFrames:
 | Command | What it does |
 |---|---|
 | `hf-elevenagent` | Opens the model picker: arrows to move, type to filter, Enter to choose, then pick the effort |
+| `hf-elevenagent watch` | Follows the agent live while HyperFrames works: each step, its replies, and a timer while the model thinks |
 | `hf-elevenagent usage` | Credits, tokens and LLM cost per day |
 | `hf-elevenagent doctor` | Checks the key, agent, install and HyperFrames entry |
 | `hf-elevenagent assets off` | Stops narration, music and sound effect generation, which uses credits (`on` turns it back) |
@@ -58,7 +59,14 @@ It finishes by showing what to enter in HyperFrames:
 - **Each request is one ElevenLabs conversation, capped at 2 hours.** The bridge remembers your last few requests per project folder, so follow-ups have context.
 - **The agent runs without asking permission.** It can change files in your project folder, run HyperFrames checks and renders, and generate audio. It can't run other commands or touch files outside the project. Secret files such as `.env` are off limits.
 - **Credits come from the key's account.** That covers the agent's thinking and any audio it generates.
-- **Settings, history and the usage log** live in `~/.hf-elevenagent/`.
+- **Settings, history, the usage log and the live activity log** live in `~/.hf-elevenagent/`.
+
+## If nothing seems to happen
+
+1. **Watch it.** Run `hf-elevenagent watch` in a terminal and send the request again. Each step appears as it happens.
+2. **"The model didn't answer".** ElevenLabs waits up to 15 seconds for a model's first word. Some models at high effort can take longer, and the bridge has already retried once.
+   - Pick a lower effort or another model with `hf-elevenagent`.
+   - Run `hf-elevenagent doctor`. It flags agents still on the old 4-second wait, and `hf-elevenagent setup` fixes them.
 
 ## For maintainers
 

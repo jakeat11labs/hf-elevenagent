@@ -1,5 +1,5 @@
 {
-  "template_version": 1,
+  "template_version": 2,
   "name": "ElevenAgents Harness - HyperFrames",
   "tags": [
     "elevenagents-harness",
@@ -15,7 +15,8 @@
     "max_tokens": 16000,
     "enable_prompt_caching": true,
     "ignore_default_personality": true,
-    "enable_parallel_tool_calls": true
+    "enable_parallel_tool_calls": true,
+    "cascade_timeout_seconds": 15
   },
   "tools": [
     {

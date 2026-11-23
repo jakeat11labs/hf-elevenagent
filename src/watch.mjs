@@ -1,0 +1,143 @@
+// `hf-elevenagent watch`: follow what the agent is doing while HyperFrames runs
+// a request. Shows the current (or last) run, then follows new events live, with
+// a status line that counts up while the model thinks or a tool runs.
+import fs from "node:fs";
+import { out } from "./core.mjs";
+import { ACTIVITY_LOG } from "./activity.mjs";
+import { c } from "./tui.mjs";
+
+const tty = process.stdout.isTTY;
+const width = () => Math.max(50, Math.min(process.stdout.columns || 90, 120));
+const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+const dur = (ms) => (ms < 1000 ? `${ms}ms` : ms < 60_000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.floor(ms / 60_000)}m ${Math.round((ms % 60_000) / 1000)}s`);
+const kfmt = (n) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
+
+function wrap(text, indent, w) {
+  const lines = [];
+  for (const para of String(text).split("\n")) {
+    let line = "";
+    for (const word of para.split(/\s+/)) {
+      if (line && (line + " " + word).length > w - indent.length) { lines.push(line); line = word; }
+      else line = line ? line + " " + word : word;
+    }
+    lines.push(line);
+  }
+  return lines.map((l) => indent + l);
+}
+
+export async function watch(argv) {
+  const once = argv.includes("--once");
+  let pos = 0;
+  let text = "";
+  try { text = fs.readFileSync(ACTIVITY_LOG, "utf8"); } catch {}
+  const lines = text.split("\n").filter(Boolean);
+  pos = Buffer.byteLength(text);
+
+  // Replay the latest run so a watcher opened mid-request catches up.
+  let startIdx = -1;
+  for (let i = lines.length - 1; i >= 0; i--) { if (lines[i].includes('"type":"start"')) { startIdx = i; break; } }
+  const replay = startIdx >= 0 ? lines.slice(startIdx).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean) : [];
+
+  const run = { id: null, start: 0, pending: new Map(), lastEvent: 0, active: false, model: "", pid: 0 };
+  let statusShown = false;
+  const clearStatus = () => { if (tty && statusShown) { process.stdout.write("\r\x1b[K"); statusShown = false; } };
+  const print = (s) => { clearStatus(); out(s); };
+  const frames = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+  let frame = 0;
+  const drawStatus = () => {
+    if (!tty) return;
+    if (run.active && run.pid && !alive(run.pid)) { run.active = false; print("  " + c.yellow("! the bridge stopped without finishing (HyperFrames may have cancelled it)")); }
+    let s;
+    if (run.active) {
+      const now = Date.now();
+      const tools = [...run.pending.values()];
+      const doing = tools.length
+        ? `${tools.length > 1 ? tools.length + " tools: " : ""}${tools.map((t) => t.step).join(", ")} · ${dur(now - Math.min(...tools.map((t) => t.t)))}`
+        : `${run.model} is thinking · ${dur(now - run.lastEvent)}`;
+      const total = ` · total ${dur(now - run.start)}`;
+      const room = width() - 6 - total.length;
+      s = `  ${c.accent(frames[frame++ % frames.length])} ${c.gray(doing.length > room ? doing.slice(0, room - 1) + "…" : doing)}${c.faint(total)}`;
+    } else {
+      s = `  ${c.faint("○ waiting for the next HyperFrames request…  (ctrl-c to quit)")}`;
+    }
+    process.stdout.write("\r\x1b[K" + s);
+    statusShown = true;
+  };
+
+  const handle = (e, live) => {
+    run.lastEvent = e.t;
+    switch (e.type) {
+      case "start": {
+        run.id = e.run; run.start = e.t; run.pending.clear(); run.active = true; run.pid = e.pid; run.model = `${e.model}${e.effort ? " · " + e.effort : ""}`;
+        print("");
+        print(c.accentBold("◆ ") + c.bold(e.project) + c.gray(`   ${clock(e.t)}   ${run.model}`));
+        for (const l of wrap(`“${e.request.replace(/\s+/g, " ").slice(0, 280)}${e.request.length > 280 ? "…" : ""}”`, "  ", width())) print(c.gray(l));
+        break;
+      }
+      case "connected": print(c.faint(`  ${clock(e.t)}  connected · ${e.conversation_id}`)); break;
+      case "retry": print(c.yellow(`  ${clock(e.t)}  ↻ model didn't answer (${e.why}); retrying`)); break;
+      case "tool": run.pending.set(e.id, { step: e.step, t: e.t, quiet: e.quiet }); break;
+      case "tool_done": {
+        const p = run.pending.get(e.id); run.pending.delete(e.id);
+        if (p?.quiet) {
+          const st = /"status":"(\w+)"/.exec(e.summary || "")?.[1];
+          if (st && st !== "running") print(`  ${c.faint(clock(e.t))}  ${st === "succeeded" ? c.green("✓ render finished") : c.red("✗ render " + st)}`);
+          break;
+        }
+        const step = p?.step || e.name;
+        const detail = !e.ok ? c.red(e.summary.replace(/^Error: /, "")) : /^(Wrote|Edited|Saved|hyperframes)/.test(e.summary) ? c.gray(e.summary) : "";
+        print(`  ${c.faint(clock(e.t))}  ${e.ok ? c.green("✓") : c.red("✗")} ${step}${c.faint("  " + dur(e.ms))}${detail ? "  " + detail : ""}`);
+        break;
+      }
+      case "say":
+        print("");
+        for (const l of wrap(e.text, "  │ ", width())) print(c.accent("  │ ") + l.slice(4));
+        print("");
+        break;
+      case "context": run.context = e; break;
+      case "error": print(c.red(`  ${clock(e.t)}  ✗ ${e.text}`)); break;
+      case "end": {
+        run.active = false; run.pending.clear();
+        const bits = [dur(Math.round((e.seconds || 0) * 1000))];
+        if (e.tool_calls != null) bits.push(`${e.tool_calls} tool call${e.tool_calls === 1 ? "" : "s"}`);
+        if (e.files_changed?.length) bits.push(`${e.files_changed.length} file${e.files_changed.length === 1 ? "" : "s"} changed`);
+        if (e.credits != null) bits.push(`${e.credits} credits`);
+        if (run.context?.tokens) bits.push(`context ${kfmt(run.context.tokens)} / ${kfmt(run.context.limit)}`);
+        const ok = !e.error && ["complete", "idle", "closed"].includes(e.reason);
+        print((ok ? c.green("  ✓ done") : c.red(`  ✗ ${e.reason === "stopped" ? "stopped" : "failed"}`)) + c.gray("  " + bits.join(" · ")));
+        if (e.error) for (const l of wrap(e.error, "    ", width())) print(c.red(l));
+        if (e.files_changed?.length) print(c.faint("    " + e.files_changed.slice(0, 8).join(", ") + (e.files_changed.length > 8 ? ", …" : "")));
+        break;
+      }
+    }
+  };
+
+  if (!replay.length) print(c.gray("No HyperFrames requests yet."));
+  for (const e of replay) handle(e, false);
+  // A replayed run that never ended but whose bridge is gone was cancelled.
+  if (run.active && run.pid && !alive(run.pid)) { run.active = false; print("  " + c.yellow("! that run stopped without finishing")); }
+  if (once || !tty && !argv.includes("--follow")) return 0;
+
+  let partial = "";
+  const poll = () => {
+    let size = 0;
+    try { size = fs.statSync(ACTIVITY_LOG).size; } catch { return; }
+    if (size < pos) pos = 0; // the log was rotated
+    if (size === pos) return;
+    const fd = fs.openSync(ACTIVITY_LOG, "r");
+    const buf = Buffer.alloc(size - pos);
+    fs.readSync(fd, buf, 0, buf.length, pos);
+    fs.closeSync(fd);
+    pos = size;
+    const chunk = partial + buf.toString("utf8");
+    const parts = chunk.split("\n");
+    partial = parts.pop();
+    for (const l of parts) { if (!l) continue; try { handle(JSON.parse(l), true); } catch {} }
+  };
+  const restore = () => { clearStatus(); process.stdout.write("\x1b[?25h"); process.exit(0); };
+  process.on("SIGINT", restore); process.on("SIGTERM", restore);
+  if (tty) process.stdout.write("\x1b[?25l");
+  setInterval(() => { poll(); drawStatus(); }, 120);
+  return new Promise(() => {});
+}
