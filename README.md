@@ -1,0 +1,66 @@
+# hf-elevenagent
+
+Use an **ElevenLabs agent** as your coding agent inside **HyperFrames Studio**.
+
+You type a request in HyperFrames, and the agent edits your project. It can also run HyperFrames checks and renders, and create narration, music and sound effects with ElevenLabs. Every reply ends with a usage line showing tokens, credits and time. You can pick the model and effort from a menu in the terminal.
+
+## What you need
+
+- A Mac with the HyperFrames desktop app
+- Node 22 or newer (`brew install node`)
+- An ElevenLabs API key with **Agents** access. Narration, music and sound effects also need **Text to Speech**, **Sound Effects** and **Music** access.
+
+## Set up
+
+If you have access to this GitHub repository:
+
+```bash
+npx --yes --package github:jakeat11labs/hf-elevenagent hf-elevenagent setup
+```
+
+The repository is private, so git on your Mac must be signed in to a GitHub account with access. Two other ways to start setup:
+
+- **From a shared `.tgz` file:** run `npx --yes --package ./hf-elevenagent-0.1.0.tgz hf-elevenagent setup` in the folder that holds it.
+- **From a copy of this folder:** run `node bin/hf-elevenagent.mjs setup`.
+
+The setup walks you through four steps:
+
+1. **Computer.** Checks Node and the HyperFrames app.
+2. **API key.** Uses a key it finds or asks you to paste one, then checks it with ElevenLabs. A pasted key is saved to `~/.hf-elevenagent/api_key`, readable only by you.
+3. **Agent.** Looks in your ElevenLabs workspace for the HyperFrames agent.
+   - **Found it:** you can use it. If it has a 15-minute limit or can't switch models, setup offers to fix that.
+   - **Not found:** setup can create it, with its prompt and 12 tools.
+4. **Install.** Puts the bridge in `~/.local/share/hf-elevenagent` and a launcher at `~/.local/bin/hf-elevenagent`.
+
+It finishes by showing what to enter in HyperFrames:
+
+- In the agent picker, choose **Add your own agent…**
+- **Name:** `ElevenAgents`
+- **Command:** `/Users/<you>/.local/bin/hf-elevenagent` (setup prints the exact path)
+- **Arguments:** leave empty
+- Click **Add Agent** on the warning, then pick it in the chat.
+
+## Everyday use
+
+| Command | What it does |
+|---|---|
+| `hf-elevenagent` | Opens the model picker: arrows to move, type to filter, Enter to choose, then pick the effort |
+| `hf-elevenagent usage` | Credits, tokens and LLM cost per day |
+| `hf-elevenagent doctor` | Checks the key, agent, install and HyperFrames entry |
+| `hf-elevenagent assets off` | Stops narration, music and sound effect generation, which uses credits (`on` turns it back) |
+| `hf-elevenagent forget` | Clears what the agent remembers about the current project folder |
+| `hf-elevenagent uninstall` | Removes the bridge (add `--all` to remove settings and logs too) |
+
+**Want one HyperFrames agent per model?** Add more custom agents with Arguments such as `--model gemini-4-neon --effort high`. Arguments always override the picker.
+
+## Good to know
+
+- **Each request is one ElevenLabs conversation, capped at 2 hours.** The bridge remembers your last few requests per project folder, so follow-ups have context.
+- **The agent runs without asking permission.** It can change files in your project folder, run HyperFrames checks and renders, and generate audio. It can't run other commands or touch files outside the project. Secret files such as `.env` are off limits.
+- **Credits come from the key's account.** That covers the agent's thinking and any audio it generates.
+- **Settings, history and the usage log** live in `~/.hf-elevenagent/`.
+
+## For maintainers
+
+- `agent/template.json` is the agent definition that setup creates. To refresh it from a working agent, run `node scripts/export-template.mjs <agent_id>`.
+- After changing anything, bump the version in `package.json`, then run `npm pack` to make the shareable `.tgz`.
