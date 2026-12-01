@@ -1,0 +1,26 @@
+test/project.test.mjs
+  s_8c398548d463f4::t_e4a7f26cc2a6cf 142-163
+src/project.mjs
+  s_8c398548d463f4::t_51dcbebffc6525 239-242,244,248-254
+  s_8c398548d463f4::t_2fe55fa6b90a33 255-256
+package.json
+  s_8c398548d463f4::t_fc58da754f0eb9 3
+src/tools/_hyperframes.mjs
+  s_8c398548d463f4::t_fb110462e94389 35-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "43daa2748c05315ad038284053eef998fa283b8c",
+  "prompts": {},
+  "sessions": {
+    "s_8c398548d463f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "36804cd0-c430-43e5-b5e6-e62416089446",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Jake Rains <jake@elevenlabs.io>"
+    }
+  }
+}
