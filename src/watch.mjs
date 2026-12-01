@@ -40,30 +40,45 @@ export async function watch(argv) {
   const replay = startIdx >= 0 ? lines.slice(startIdx).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean) : [];
 
   const run = { id: null, start: 0, pending: new Map(), lastEvent: 0, active: false, model: "", pid: 0 };
+  // The status line is redrawn in place. A line wider than the window would wrap,
+  // and each redraw would then push a copy up the screen, so it is cut to fit,
+  // drawn with line-wrap off, and left alone while it hasn't changed.
   let statusShown = false;
-  const clearStatus = () => { if (tty && statusShown) { process.stdout.write("\r\x1b[K"); statusShown = false; } };
+  let lastStatus = "";
+  const cols = () => Math.max(8, process.stdout.columns || 90);
+  const clearStatus = () => { if (tty && statusShown) { process.stdout.write("\r\x1b[K"); statusShown = false; lastStatus = ""; } };
   const print = (s) => { clearStatus(); out(s); };
   const frames = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
   let frame = 0;
+  const IDLE = ["○ waiting for the next HyperFrames request…  (ctrl-c to quit)", "○ waiting for a request…  (ctrl-c to quit)", "○ waiting…"];
   const drawStatus = () => {
     if (!tty) return;
     if (run.active && run.pid && !alive(run.pid)) { run.active = false; print("  " + c.yellow("! the bridge stopped without finishing (HyperFrames may have cancelled it)")); }
-    let s;
+    const room = cols() - 3; // two spaces of indent, and the last column stays empty
+    let s, key;
     if (run.active) {
       const now = Date.now();
       const tools = [...run.pending.values()];
       const doing = tools.length
         ? `${tools.length > 1 ? tools.length + " tools: " : ""}${tools.map((t) => t.step).join(", ")} · ${dur(now - Math.min(...tools.map((t) => t.t)))}`
         : `${run.model} is thinking · ${dur(now - run.lastEvent)}`;
-      const total = ` · total ${dur(now - run.start)}`;
-      const room = width() - 6 - total.length;
-      s = `  ${c.accent(frames[frame++ % frames.length])} ${c.gray(doing.length > room ? doing.slice(0, room - 1) + "…" : doing)}${c.faint(total)}`;
+      const full = ` · total ${dur(now - run.start)}`;
+      const total = full.length + 12 <= room ? full : "";
+      const left = Math.max(1, room - 2 - total.length); // the spinner and a space come first
+      const spin = frames[frame++ % frames.length];
+      s = `  ${c.accent(spin)} ${c.gray(doing.length > left ? doing.slice(0, left - 1) + "…" : doing)}${c.faint(total)}`;
+      key = s;
     } else {
-      s = `  ${c.faint("○ waiting for the next HyperFrames request…  (ctrl-c to quit)")}`;
+      const msg = IDLE.find((m) => m.length <= room) || IDLE[IDLE.length - 1].slice(0, room);
+      s = `  ${c.faint(msg)}`;
+      key = "idle:" + msg;
     }
-    process.stdout.write("\r\x1b[K" + s);
+    if (statusShown && key === lastStatus) return; // nothing new to draw
+    process.stdout.write("\r\x1b[K\x1b[?7l" + s + "\x1b[?7h");
     statusShown = true;
+    lastStatus = key;
   };
+  if (tty) process.stdout.on("resize", () => { lastStatus = ""; });
 
   const handle = (e, live) => {
     run.lastEvent = e.t;
@@ -148,7 +163,7 @@ export async function watch(argv) {
     partial = parts.pop();
     for (const l of parts) { if (!l) continue; try { handle(JSON.parse(l), true); } catch {} }
   };
-  const restore = () => { clearStatus(); process.stdout.write("\x1b[?25h"); process.exit(0); };
+  const restore = () => { clearStatus(); process.stdout.write("\x1b[?7h\x1b[?25h"); process.exit(0); };
   process.on("SIGINT", restore); process.on("SIGTERM", restore);
   if (tty) process.stdout.write("\x1b[?25l");
   setInterval(() => { poll(); drawStatus(); }, 120);
