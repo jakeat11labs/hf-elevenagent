@@ -332,3 +332,51 @@ test("requestCtx tells tools which model and agent the request runs on", () => {
   assert.deepEqual(ctx.conversation, { id: null, send: null });
   assert.equal(requestCtx({ key: "k", cfg: {}, assets: false }).model, null);
 });
+
+// ---------- the answer HyperFrames shows ----------
+test("closing: narration before tool work is dropped, the answer after it is kept", async () => {
+  let results = 0;
+  const h = harness((ws, msg) => {
+    if (msg.type === "user_message") { ws.emit(say("Using Belle, a friendly voice.")); ws.emit(toolCall("t1", "echo", { text: "a" })); }
+    if (msg.type === "client_tool_result") {
+      results++;
+      if (results === 1) { ws.emit(say("Now the music.")); ws.emit(toolCall("t2", "echo", { text: "b" })); }
+      if (results === 2) { ws.emit(say("I built the promo.")); ws.emit(complete); }
+    }
+  });
+  const { state } = await h.go();
+  assert.deepEqual(state.closing, ["I built the promo."]);
+  assert.equal(state.replies.length, 3, "replies still holds everything that was said");
+});
+
+test("closing: work the agent adds after it has answered keeps the answer and adds the follow-up", async () => {
+  let results = 0;
+  const h = harness((ws, msg) => {
+    if (msg.type === "user_message") ws.emit(toolCall("t1", "echo", { text: "first look" }));
+    if (msg.type === "client_tool_result") {
+      results++;
+      if (results === 1) {
+        ws.emit(say("I built the promo.")); ws.emit(complete);
+        setTimeout(() => { ws.emit(echoOf("My last answer did finish; one loose end.")); ws.emit(complete); ws.emit(toolCall("t2", "echo", { text: "recheck" })); }, 5);
+      }
+      if (results === 2) { ws.emit(echoOf("The check passed.")); ws.emit(complete); }
+    }
+  });
+  const { state } = await h.go();
+  assert.deepEqual(state.closing, ["I built the promo.", "The check passed."]);
+  assert.ok(!h.said.some((s) => /loose end/.test(s)), "the hidden echo is not part of the answer");
+});
+
+test("oneLine and finalLine: the chat message is one line, answer first, short stats last", async () => {
+  const { oneLine, finalLine } = await import("../src/bridge.mjs");
+  assert.equal(oneLine("I built it.\n\nChecks:\n- lint passed\n* frames look right\n\n## Next\nRender when happy."), "I built it. Checks: • lint passed • frames look right Next Render when happy.");
+  assert.equal(oneLine("  a \n\n\n b  "), "a b");
+  assert.equal(oneLine(""), "");
+  const long = oneLine("word ".repeat(2000), 100);
+  assert.ok(long.length <= 100 && long.endsWith("…"));
+  const line = finalLine({ answer: "I built the promo.\n\nThe check passed.", stats: "claude-opus-5-5 low · 52 credits · 104.2s" });
+  assert.equal(line, "I built the promo. The check passed.  — claude-opus-5-5 low · 52 credits · 104.2s");
+  assert.ok(!line.includes("\n"));
+  assert.equal(finalLine({ answer: "ignored", failure: "✗ The model stopped partway.\n  Send \"continue\" to carry on.", stats: "9s" }), "✗ The model stopped partway. Send \"continue\" to carry on.  — 9s");
+  assert.equal(finalLine({ answer: "", stats: "9s" }), "— 9s");
+});

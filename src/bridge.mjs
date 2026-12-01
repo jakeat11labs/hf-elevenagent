@@ -74,6 +74,19 @@ export function planNote(plan) {
   const first = clip(lines[0].replace(/^[-*#\d.)\s]+/, "") || lines[0], 100);
   return `› Plan: ${first}${lines.length > 1 ? ` (+${lines.length - 1} more line${lines.length === 2 ? "" : "s"}; hf-elevenagent watch shows it all)` : ""}`;
 }
+// HyperFrames shows one thing in its chat when a custom agent finishes: the last
+// line it printed. Everything before that is only seen while the run is live. So
+// the answer has to be the last line, and it has to be one line.
+export function oneLine(text, max = 3000) {
+  const flat = String(text || "").split("\n").map((l) => l.trim().replace(/^[-*]\s+/, "• ").replace(/^#+\s+/, "")).filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+  return flat.length > max ? flat.slice(0, max - 1).trimEnd() + "…" : flat;
+}
+export function finalLine({ answer, failure, stats }) {
+  const body = oneLine(failure || answer);
+  if (!stats) return body;
+  return body ? `${body}  — ${stats}` : `— ${stats}`;
+}
+
 // Sent when a turn ends on a plan alone, with no answer and no tool call.
 export const PLAN_NUDGE = "(From the bridge, not the user.) Your last reply held only a plan block, and the user sees just its first line. If the request asks for changes, carry out the plan now, starting with its first step. If it only asked for a plan, an explanation or an answer, write that as normal reply text instead.";
 
@@ -105,6 +118,7 @@ export async function converse({ key, agentId, envelope, promptOverride, tools, 
   const state = {
     conversationId: null, steps: [], pending: 0, toolCalls: 0, completeSinceTool: false, textSinceTool: false, sawComplete: false,
     replies: [], workSinceReply: false, contextUsage: null, error: null, closeReason: "", plan: null, planSinceTool: false, nudges: 0,
+    closing: [], // the replies that make up the final answer (see finalLine)
   };
   let finishTimer = null, done;
   const finished = new Promise((r) => (done = r));
@@ -171,7 +185,7 @@ export async function converse({ key, agentId, envelope, promptOverride, tools, 
         const { shown, found } = drafts.take(unplanned);
         for (const d of found) { say(`› Drafted ${d.rel} (${d.lines} lines)`); log({ type: "draft", path: d.rel, lines: d.lines }); }
         const text = shown.trim();
-        if (text) { state.workSinceReply = false; say(text); state.replies.push(text); log({ type: "say", text: clip(text, 4000) }); }
+        if (text) { state.workSinceReply = false; say(text); state.replies.push(text); state.closing.push(text); log({ type: "say", text: clip(text, 4000) }); }
         if (unplanned.trim()) state.textSinceTool = true;
         settle();
         break;
@@ -194,6 +208,9 @@ export async function converse({ key, agentId, envelope, promptOverride, tools, 
       case "client_tool_call": {
         const call = ev.client_tool_call || {};
         const tool = tools[call.tool_name];
+        // Text said before more tool work was narration, not the answer. The exception is work the
+        // agent adds after it has already answered (a frames echo can prompt that): the answer stays.
+        if (!(state.completeSinceTool && state.textSinceTool)) state.closing = [];
         state.pending++; state.toolCalls++; state.workSinceReply = true; state.completeSinceTool = false; state.textSinceTool = false; state.planSinceTool = false;
         clearTimeout(finishTimer);
         const params = call.parameters || {};
@@ -419,18 +436,20 @@ export async function run(argv) {
   const backup = model && charging ? charging.models.filter((x) => x !== model) : [];
   const why = last.charging?.termination || last.state.closeReason || "the conversation ended without a reply";
   let failure = null;
+  let problem = null; // what to tell the user when the run did not end normally
   if (toolCalls === 0 && replies.length === 0) {
     failure = `The model (${usedModel || "agent default"}${effort ? ` · ${effort}` : ""}) didn't answer: ${why}.`;
-    out(`✗ ${failure}\n  Try again, or pick a lower effort or another model: run hf-elevenagent in a terminal.`);
+    problem = `✗ ${failure}\n  Try again, or pick a lower effort or another model: run hf-elevenagent in a terminal.`;
   } else if (!(["complete", "idle", "timeout"].includes(reason) || (last.state.completeSinceTool && last.state.textSinceTool))) {
     failure = `The model stopped partway (${why}) and didn't recover after ${resumes} restart${resumes === 1 ? "" : "s"}.`;
-    out(`✗ ${failure}\n  The files changed so far are saved. Send "continue" to carry on, or pick a lower effort or another model: run hf-elevenagent in a terminal.`);
-  } else if (reason === "timeout") out("The conversation hit the 2-hour limit and was stopped.");
-  else if (reason === "error" && last.state.error) out(last.state.error);
+    problem = `✗ ${failure}\n  The files changed so far are saved. Send "continue" to carry on, or pick a lower effort or another model: run hf-elevenagent in a terminal.`;
+  } else if (reason === "timeout") problem = "The conversation hit the 2-hour limit and was stopped.";
+  else if (reason === "error" && last.state.error) problem = last.state.error;
+  if (problem) out(problem);
 
   // Remember this request so the next one has context (partial work counts:
   // a follow-up "continue" needs to know what was done).
-  const finalText = replies.at(-1) || "";
+  const finalText = (last.state.closing?.length ? last.state.closing.join("\n\n") : replies.at(-1)) || "";
   if (!fresh && (toolCalls || replies.length)) {
     const entry = { request: clip(requestOnly, 1500), result: clip(failure ? `(stopped partway) ${finalText}` : finalText, 2000), files_changed: [...ctx.changed].slice(0, 40) };
     history[root] = [...(history[root] || []), entry].slice(-20);
@@ -457,6 +476,14 @@ export async function run(argv) {
   if (charging?.credits != null) bits.push(`${charging.credits} credits`);
   bits.push(`${seconds}s`);
   out(`\n— ${bits.join(" · ")}`);
+  // HyperFrames keeps only the last line as the chat message, so the answer (or the
+  // problem) goes last, on one line, with the short stats after it. In a terminal the
+  // answer is already on screen above, so it isn't repeated there.
+  if (!process.stdout.isTTY) {
+    const short = [usedModel ? `${usedModel}${effort ? ` ${effort}` : ""}` : "ElevenAgents", charging?.credits != null ? `${charging.credits} credits` : null, `${seconds}s`].filter(Boolean).join(" · ");
+    const line = finalLine({ answer: problem ? "" : finalText, failure: problem, stats: short });
+    if (line) out(line);
+  }
   log({ type: "end", reason: failure ? "model_failed" : reason, error: failure, seconds, tool_calls: state.toolCalls,
     files_changed: [...ctx.changed], credits: charging?.credits ?? null, tokens: charging?.tokens || null, model: usedModel, backup, resumes });
   return failure || reason === "error" || reason === "timeout" ? 1 : 0;

@@ -21,6 +21,10 @@ export function explain(err, access) {
   if (/not been approved|model_access_denied/i.test(said)) {
     return new Error(`The user's ElevenLabs workspace has not approved this model (ElevenLabs said: ${said}). Tell the user: a workspace admin can approve it in ElevenLabs, or they can pick an approved model in hf-elevenagent's settings. Do not retry before that.`);
   }
+  // A model the account can't use right now: retired, withdrawn, or switched off until someone approves it.
+  if (s === 410 || /has been retired|not currently available|disabled by default|require[s]? explicit approval/i.test(said)) {
+    return new Error(`ElevenLabs will not run this model for the user's workspace (ElevenLabs said: ${said}). Tell the user to pick another model in hf-elevenagent's settings, or have a workspace admin enable this one. Do not retry before that.`);
+  }
   if (s === 401 || s === 403 || /missing.{0,20}permission/i.test(said)) {
     return new Error(`The user's ElevenLabs API key cannot use ${access} (ElevenLabs said: ${said}). Tell the user to add the "${access}" permission to their key at https://elevenlabs.io/app/settings/api-keys, then ask again. Do not retry before that.`);
   }

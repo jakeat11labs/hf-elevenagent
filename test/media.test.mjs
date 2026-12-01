@@ -241,3 +241,15 @@ test("create_video starts a job that media_status finishes", async (t) => {
   await assert.rejects(tools.media_status.run({ job_id: "gen1" }), /No running media job/);
   await assert.rejects(tools.create_video.run({ prompt: "x", duration_seconds: 5, output: "assets/w2.mp4" }), /4, 6 or 8/);
 });
+
+test("explain: a model ElevenLabs won't run is not blamed on the key's permissions", async () => {
+  const { explain } = await import("../src/tools/_media.mjs");
+  const err = (status, message) => Object.assign(new Error(`ElevenLabs ${status}: ${message}`), { status });
+  for (const e of [err(403, "GPT Image 1 is not currently available."), err(403, "ByteDance models are disabled by default and require explicit approval before use."), err(410, "GPT Image 1.5 has been retired. Switch to GPT Image 2.5 Sunburst.")]) {
+    const m = explain(e, "Image & Video").message;
+    assert.match(m, /will not run this model/);
+    assert.doesNotMatch(m, /permission/);
+  }
+  assert.match(explain(err(403, "Model 'x' has not been approved for use in this workspace."), "Image & Video").message, /has not approved this model/);
+  assert.match(explain(err(401, "missing the permission"), "Image & Video").message, /add the "Image & Video" permission/);
+});
