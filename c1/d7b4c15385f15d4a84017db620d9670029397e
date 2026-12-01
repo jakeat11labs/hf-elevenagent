@@ -1,0 +1,32 @@
+test/bridge.test.mjs
+  s_8c398548d463f4::t_b675d9f16efb3b 335-382
+agent/prompt/09-answer.md
+  s_8c398548d463f4::t_6a4f297051c315 2
+package.json
+  s_8c398548d463f4::t_e7563b033cb42c 3
+CLAUDE.md
+  s_8c398548d463f4::t_e7563b033cb42c 49
+src/bridge.mjs
+  s_8c398548d463f4::t_6a4f297051c315 77-85,88-89,121,188,211-213,439,442,445-448,452,479-486
+  s_8c398548d463f4::t_60e3ddeaa5a36c 86-87
+src/tools/_media.mjs
+  s_8c398548d463f4::t_6a4f297051c315 24-27
+test/media.test.mjs
+  s_8c398548d463f4::t_b675d9f16efb3b 244-255
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c1d7b4c15385f15d4a84017db620d9670029397e",
+  "prompts": {},
+  "sessions": {
+    "s_8c398548d463f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "36804cd0-c430-43e5-b5e6-e62416089446",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Jake Rains <jake@elevenlabs.io>"
+    }
+  }
+}
