@@ -1,0 +1,33 @@
+test/project.test.mjs
+  s_8c398548d463f4::t_ca503dbb50b9fa 164-179
+docs/tool-authoring.md
+  s_8c398548d463f4::t_ca503dbb50b9fa 134
+test/music.test.mjs
+  s_8c398548d463f4::t_985aefe992e642 341
+CLAUDE.md
+  s_8c398548d463f4::t_ca503dbb50b9fa 54
+src/project.mjs
+  s_8c398548d463f4::t_9d4a349551aa21 225-241,243-250,253,256
+  s_8c398548d463f4::t_99ac48a62a01de 242
+test/boundary.test.mjs
+  s_8c398548d463f4::t_9d4a349551aa21 102,106,145
+  s_8c398548d463f4::t_ca503dbb50b9fa 14
+package.json
+  s_8c398548d463f4::t_a3ac580a4c0e22 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e73798d4f80f231adf1308397fe486d2f43eff83",
+  "prompts": {},
+  "sessions": {
+    "s_8c398548d463f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "36804cd0-c430-43e5-b5e6-e62416089446",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Jake Rains <jake@elevenlabs.io>"
+    }
+  }
+}
