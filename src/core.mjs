@@ -13,14 +13,26 @@ export const KEY_FILE = path.join(HOME_DIR, "api_key");
 export const INSTALL_DIR = path.join(os.homedir(), ".local", "share", "hf-elevenagent", "app");
 export const LAUNCHER = path.join(os.homedir(), ".local", "bin", "hf-elevenagent");
 export const AGENT_TAG = "elevenagents-harness";
+// Where `update` and the installer fetch this tool from.
+export const GITHUB_REPO = "jakeat11labs/hf-elevenagent";
+// HyperFrames' own settings folder, where it keeps its custom agents. Tests and
+// trial runs point it elsewhere with HF_ELEVENAGENT_HF_DIR.
+export const hfDataDir = () => process.env.HF_ELEVENAGENT_HF_DIR || path.join(os.homedir(), "Library", "Application Support", "HyperFrames");
 export const DEFAULTS = {
   agent_id: null,
   model: null, // null = the agent's own setting in ElevenLabs
   effort: null,
-  asset_tools: true,
+  asset_tools: true, // narration, music, sound effects and images
+  video_tools: false, // generated video clips: off unless turned on (hf-elevenagent video on)
   history_turns: 6,
   tts_model: "eleven_v4",
   music_model: "music_v2_5",
+  sfx_model: "eleven_text_to_sound_v3",
+  stt_model: "scribe_v3",
+  image_model: "gemini-3.1-flash-lite-image", // the workspace must approve it for API use
+  video_model: "veo-3.1-fast-generate-001",
+  video_resolution: "720p",
+  speech_concurrency: 3,
 };
 
 export const out = (s = "") => process.stdout.write(s.endsWith("\n") ? s : s + "\n");
@@ -55,11 +67,12 @@ export function keySources() {
 }
 export const apiKey = () => keySources()[0]?.key || null;
 
-export async function api(method, url, { key, body, timeoutMs = 30_000, raw = false } = {}) {
+// body: sent as JSON. form: a FormData sent as multipart (fetch sets the boundary).
+export async function api(method, url, { key, body, form, timeoutMs = 30_000, raw = false } = {}) {
   const res = await fetch(API + url, {
     method,
-    headers: { "xi-api-key": key, ...(body ? { "content-type": "application/json" } : {}) },
-    body: body ? JSON.stringify(body) : undefined,
+    headers: { "xi-api-key": key, ...(body && !form ? { "content-type": "application/json" } : {}) },
+    body: form || (body ? JSON.stringify(body) : undefined),
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) {
@@ -110,8 +123,8 @@ export const fmtCtx = (n) => (!n ? "" : n >= 1_000_000 ? `${Math.round(n / 100_0
 export const EFFORT_NOTES = {
   none: "no extra thinking, fastest",
   minimal: "barely any thinking",
-  low: "light thinking, fastest builds",
-  medium: "balanced, the best choice for builds",
+  low: "light thinking, the best choice for builds",
+  medium: "more careful, but a big build can stall",
   high: "careful, but big builds can time out",
   xhigh: "very thorough; big builds usually time out",
   max: "the most thinking; big builds usually time out",

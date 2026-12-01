@@ -7,7 +7,11 @@ const VERSION = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(
 
 const HELP = `hf-elevenagent ${VERSION} — an ElevenLabs agent as a HyperFrames Studio custom agent
 
-  hf-elevenagent setup            guided setup: key, agent in your workspace, install
+  hf-elevenagent setup            guided setup: key, agent in your workspace, install,
+                                  and the entry in HyperFrames' agent list
+      --yes                       accept every default (no questions)
+      --agent <agent_id>          connect to that agent instead of searching
+  hf-elevenagent update           get the latest version from GitHub and update the agent
   hf-elevenagent                  (in a terminal) pick the model and effort
   hf-elevenagent watch            follow the agent live while HyperFrames works
   hf-elevenagent doctor           check that everything is working
@@ -15,7 +19,8 @@ const HELP = `hf-elevenagent ${VERSION} — an ElevenLabs agent as a HyperFrames
   hf-elevenagent models           list models and their effort levels
   hf-elevenagent use <model> [effort] | use agent
                                   set the default without the picker
-  hf-elevenagent assets on|off    allow or block narration, music and sound effects
+  hf-elevenagent assets on|off    allow or block narration, music, sound effects and images
+  hf-elevenagent video on|off     allow generated video clips (off by default: costly)
   hf-elevenagent forget [folder]  drop remembered requests for a project folder
   hf-elevenagent uninstall [--all]
 
@@ -27,6 +32,7 @@ export async function main(argv) {
   if (cmd === "setup") return (await import("./setup.mjs")).setup(argv.slice(1));
   if (cmd === "doctor") return (await import("./setup.mjs")).doctor();
   if (cmd === "uninstall") return (await import("./setup.mjs")).uninstall(argv.slice(1));
+  if (cmd === "update") return (await import("./setup.mjs")).update(argv.slice(1));
   if (cmd === "pick" || (!cmd && process.stdin.isTTY && process.stdout.isTTY)) return (await import("./picker.mjs")).pick();
   if (cmd === "usage") return (await import("./bridge.mjs")).showUsage(argv.slice(1));
   if (cmd === "watch") return (await import("./watch.mjs")).watch(argv.slice(1));
@@ -35,7 +41,14 @@ export async function main(argv) {
   if (cmd === "assets") {
     if (!["on", "off"].includes(argv[1])) { out("Usage: hf-elevenagent assets on|off"); return 2; }
     saveConfig({ asset_tools: argv[1] === "on" });
-    out(`Narration, music and sound effect generation is now ${argv[1]}.`); return 0;
+    out(`Narration, music, sound effect and image generation is now ${argv[1]}.`); return 0;
+  }
+  if (cmd === "video") {
+    if (!["on", "off"].includes(argv[1])) { out("Usage: hf-elevenagent video on|off"); return 2; }
+    saveConfig({ video_tools: argv[1] === "on" });
+    out(argv[1] === "on"
+      ? "Video clip generation is now on. Each clip can cost thousands of credits. Turn it off with: hf-elevenagent video off"
+      : "Video clip generation is now off."); return 0;
   }
   if (cmd === "forget") {
     const folder = fs.realpathSync(argv[1] || process.cwd());

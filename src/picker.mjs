@@ -65,8 +65,8 @@ export async function pick() {
       ]);
       const current = m.id === cfg.model && cfg.effort ? cfg.effort : null;
       // ElevenLabs gives a model 15s to start answering, thinking included, so
-      // high effort often times out on big builds; medium is the safe default.
-      const recommended = m.efforts.includes("medium") ? "medium" : m.efforts[Math.floor(m.efforts.length / 2)];
+      // medium and above can run past it on a big build; low is the safe default.
+      const recommended = m.efforts.includes("low") ? "low" : m.efforts[0];
       const effortItems = m.efforts.map((e) => ({
         value: e, label: e, labelWidth: 10, detail: c.gray(EFFORT_NOTES[e] || ""),
         marked: e === current ? true : (!current && e === recommended ? "recommended" : false),

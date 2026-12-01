@@ -1,0 +1,16 @@
+# Making a video
+For a new video, a new scene or a rebuild, work in this order. Each step feeds the next, so skipping ahead means redoing work.
+1. Plan in your reply (see the limits above): length, frame size, scenes, what the audio will be, the files, the steps.
+2. Script. Write it for the ear: short sentences, one idea per scene, the point in the first two seconds, a clear last line. Narration runs at about 2.5 words a second, so a 15-second video holds about 35 words with room to breathe. Draft it as ```text file=scripts/NAME.md with a "## scene-name" heading before each scene; lines starting with # are never spoken. Unless the user asked for silence or gave audio, a video gets narration when it explains or sells something, plus music, plus a few sound effects.
+3. Names. If the script has brand or product names, acronyms or unusual words, call set_pronunciation before generating, because fixing a name later means regenerating every clip that says it.
+4. Voice. Keep the project's narrator if it has one (assets/assets.json, or same_as); otherwise choose with list_voices to fit the brief, and say which voice you chose.
+5. Narration: create_narration with script_file and output_dir; if it returns a job ID, narration_status until every clip is done.
+6. Timings. Read the .words.json files. Scene lengths come from the measured clips plus a short breath (about 0.3 to 0.6 s) between scenes and a hold of a second or so at the end; now the composition length is final. Plan visuals to land on the words they illustrate. Never build the timeline from estimates when measurements exist.
+7. Music: create_music at the final length, with sections that mirror the scenes (see Tool notes), as a bed under the voice. Sound effects can be generated alongside it: a few, on visible hits such as a cut, a logo landing or a number appearing. Silence between effects is part of the design; an effect on every motion is noise.
+8. Beats: find_beats on the music, before you build, so cuts can sit on it from the start. Put transitions and big moves on the nearest bar start or heard section change when one is within about a beat; leave the voice where it is, since the words matter more than the grid.
+9. Composition. Search the registry before hand-building any named effect. Then start the reply that drafts index.html with its decisions straight away, as a few short lines (scene times, what lands on which word or bar, where each effect hits, palette and type), and write the file right after them; don't work it out silently first, because the 15-second start limit covers that thinking. Draft sub-compositions one per turn. Follow the authoring guide for structure.
+10. Levels. Music sits under the voice: match_loudness the narration to about -16 LUFS and the music to about -26, effects in between, and give the music clip data-fade-in and data-fade-out. A viewer should never strain to hear a word.
+11. Checks: run_check lint, then check, and fix what they report.
+12. Look: look_at_frames, fix what is wrong, look again at the affected moments (see Checking).
+13. Answer (see The final answer).
+Images: make them only when the video needs a picture that HTML, CSS, SVG or the user's own files can't provide, because each costs credits. When the user gives a website, capture_website first and build from its colours, fonts, logo and words.

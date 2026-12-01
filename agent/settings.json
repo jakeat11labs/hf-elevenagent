@@ -1,0 +1,92 @@
+{
+  "name": "ElevenAgents Harness - HyperFrames",
+  "tags": [
+    "elevenagents-harness",
+    "hyperframes",
+    "hf-elevenagent"
+  ],
+  "first_message": "",
+  "language": "en",
+  "prompt": {
+    "llm": "claude-opus-5-5",
+    "reasoning_effort": "low",
+    "max_tokens": 16000,
+    "enable_prompt_caching": true,
+    "ignore_default_personality": true,
+    "enable_parallel_tool_calls": true,
+    "cascade_timeout_seconds": 15,
+    "backup_llm_config": {
+      "preference": "override",
+      "order": [
+        "claude-sonnet-5-5",
+        "gemini-3.8-flash"
+      ]
+    }
+  },
+  "conversation": {
+    "text_only": true,
+    "max_duration_seconds": 7200,
+    "client_events": [
+      "conversation_initiation_metadata",
+      "ping",
+      "agent_response",
+      "agent_response_correction",
+      "client_tool_call",
+      "agent_response_complete",
+      "client_error",
+      "context_usage"
+    ],
+    "file_input": {
+      "enabled": true,
+      "max_files_in_memory": 4,
+      "max_files_per_conversation": 12
+    }
+  },
+  "overrides": {
+    "conversation_config_override": {
+      "asr": {
+        "keywords": false
+      },
+      "turn": {
+        "soft_timeout_config": {
+          "message": false,
+          "additional_soft_timeout_messages": false
+        },
+        "noisy_environment_message": false
+      },
+      "tts": {
+        "model_id": false,
+        "voice_id": false,
+        "supported_voices": false,
+        "stability": false,
+        "speed": false,
+        "similarity_boost": false,
+        "clone_strength": false,
+        "pronunciation_dictionary_locators": false
+      },
+      "conversation": {
+        "text_only": true,
+        "max_duration_seconds": false
+      },
+      "agent": {
+        "first_message": false,
+        "language": false,
+        "max_conversation_duration_message": false,
+        "silence_end_call_message": false,
+        "prompt": {
+          "prompt": false,
+          "llm": true,
+          "reasoning_effort": true,
+          "tool_ids": false,
+          "tool_ids_strict": false,
+          "native_mcp_server_ids": false,
+          "knowledge_base": false
+        }
+      }
+    },
+    "custom_llm_extra_body": false,
+    "enable_conversation_initiation_client_data_from_webhook": false,
+    "enable_starting_workflow_node_id_from_client": false,
+    "enable_procedure_ids_from_client": false
+  }
+}

@@ -92,6 +92,15 @@ export async function watch(argv) {
         break;
       }
       case "draft": print(c.faint(`  ${clock(e.t)}  ✎ drafted ${e.path} (${e.lines} lines)`)); break;
+      case "plan": {
+        // The agent's plan, written in its reply before a long build; the bridge shows only its first line.
+        print(c.faint(`  ${clock(e.t)}  `) + c.accent("▸ plan"));
+        const lines = String(e.text || "").split("\n");
+        for (const l of lines.slice(0, 40)) for (const w of wrap(l, "    ", width())) print(c.gray(w));
+        if (lines.length > 40) print(c.faint(`    … ${lines.length - 40} more lines`));
+        break;
+      }
+      case "nudge": print(c.yellow(`  ${clock(e.t)}  ↻ the reply was only a plan; asked the agent to carry it out`)); break;
       case "say":
         print("");
         for (const l of wrap(e.text, "  │ ", width())) print(c.accent("  │ ") + l.slice(4));

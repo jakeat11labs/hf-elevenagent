@@ -1,17 +1,22 @@
 {
   "name": "hf-elevenagent",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Run an ElevenLabs agent as a HyperFrames Studio custom agent, with a guided setup and a model picker.",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "bin": {
     "hf-elevenagent": "bin/hf-elevenagent.mjs"
   },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.mjs\""
+  },
   "files": [
     "bin",
     "src",
     "agent",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=22"
