@@ -14,6 +14,7 @@ const HELP = `hf-elevenagent ${VERSION} — an ElevenLabs agent as a HyperFrames
   hf-elevenagent update           get the latest version from GitHub and update the agent
   hf-elevenagent                  (in a terminal) pick the model and effort
   hf-elevenagent watch            follow the agent live while HyperFrames works
+                                  (m changes the model and effort, q quits)
   hf-elevenagent doctor           check that everything is working
   hf-elevenagent usage [--days N] credits and tokens per day
   hf-elevenagent models           list models and their effort levels

@@ -66,7 +66,7 @@ Run the same command again, or `hf-elevenagent update`. Either one reinstalls th
 | Command | What it does |
 |---|---|
 | `hf-elevenagent` | Opens the model picker: arrows to move, type to filter, Enter to choose, then pick the effort |
-| `hf-elevenagent watch` | Follows the agent live while HyperFrames works: each step, its replies, and a timer while the model thinks |
+| `hf-elevenagent watch` | Follows the agent live while HyperFrames works: each step, its replies, and a timer while the model thinks. Press `m` to change the model and effort without leaving, `q` to quit |
 | `hf-elevenagent usage` | Credits, tokens and LLM cost per day |
 | `hf-elevenagent doctor` | Checks the key and its permissions, the agent, the install and the HyperFrames entry |
 | `hf-elevenagent update` | Gets the latest version and updates the agent |
