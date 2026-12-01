@@ -236,13 +236,22 @@ export function runHyperframes(args, cwd, { timeoutMs = TOOL_BUDGET_MS - 5_000 }
   return new Promise((resolve) => {
     let child;
     try { child = spawnHyperframes(args, cwd); } catch (e) { return resolve({ code: 126, text: e.message }); }
-    let text = "";
-    child.stdout.on("data", (d) => (text += d));
-    child.stderr.on("data", (d) => (text += d));
-    const timer = setTimeout(() => { try { process.kill(-child.pid, "SIGTERM"); } catch {} text += "\n[stopped: took longer than the tool time limit]"; }, timeoutMs);
+    let mixed = "", out = "", err = "", note = "";
+    child.stdout.on("data", (d) => { mixed += d; out += d; });
+    child.stderr.on("data", (d) => { mixed += d; err += d; });
+    const timer = setTimeout(() => { try { process.kill(-child.pid, "SIGTERM"); } catch {} note = "\n[stopped: took longer than the tool time limit]"; }, timeoutMs);
     child.on("error", (e) => { clearTimeout(timer); resolve({ code: 127, text: `Could not start npx: ${e.message}` }); });
-    child.on("close", (code) => { clearTimeout(timer); resolve({ code: code ?? 1, text: stripAnsi(text) }); });
+    child.on("close", (code) => { clearTimeout(timer); resolve({ code: code ?? 1, text: stripAnsi(commandOutput(args, { mixed, out, err }) + note) }); });
   });
+}
+
+// What a tool reads back from a command. Output normally stays in the order it
+// arrived. With --json, HyperFrames prints the JSON on stdout and its log lines
+// on stderr, and the two arrive in no fixed order, so a log line can land after
+// or inside the JSON. Put the log lines first and the JSON last, whole.
+export function commandOutput(args, { mixed = "", out = "", err = "" } = {}) {
+  if (!args.includes("--json")) return mixed;
+  return err && out ? `${err}${err.endsWith("\n") ? "" : "\n"}${out}` : err || out;
 }
 
 // Render jobs run in the background for the whole bridge process; render_status

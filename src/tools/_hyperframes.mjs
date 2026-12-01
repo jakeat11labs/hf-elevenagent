@@ -32,8 +32,8 @@ export function cleanOutput(text) {
   return String(text).split("\n").filter((l) => !NOISE.some((re) => re.test(l))).join("\n").trim();
 }
 
-// runHyperframes() merges stdout and stderr, so --json output can follow log
-// lines. Return the first JSON object or array that starts a line, or null.
+// runHyperframes() puts a --json command's log lines before its JSON. Return
+// the first JSON object or array that starts a line, or null.
 export function parseJsonOutput(text) {
   const s = String(text);
   const ends = Math.max(s.lastIndexOf("}"), s.lastIndexOf("]"));

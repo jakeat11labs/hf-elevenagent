@@ -139,3 +139,25 @@ test("numberLines matches read_file's format and clips long lines", () => {
   assert.equal(numberLines(["a", "b"], 9), "9\ta\n10\tb");
   assert.equal(numberLines(["abcdef"], 1, 3), "1\tabc …[line clipped]");
 });
+
+test("commandOutput: with --json, log lines come first and the JSON stays whole", async () => {
+  const { commandOutput } = await import("../src/project.mjs");
+  const { parseSnapshotJson } = await import("../src/tools/_frames.mjs");
+  const { parseJsonOutput } = await import("../src/tools/_hyperframes.mjs");
+  const out = '{\n  "ok": true,\n  "frames": []\n}\n';
+  const err = "Capturing 1 frames\n   State: saved";
+  // A log line that arrived after the JSON, and one that landed inside it.
+  for (const mixed of [out + err, '{\n  "ok": true,\n' + err + '  "frames": []\n}\n']) {
+    const text = commandOutput(["snapshot", "--json"], { mixed, out, err });
+    assert.equal(parseSnapshotJson(text)?.ok, true);
+    assert.equal(parseJsonOutput(text)?.ok, true);
+    assert.ok(text.startsWith("Capturing"));
+  }
+  assert.equal(commandOutput(["add", "x", "--json"], { mixed: out, out, err: "" }), out);
+  assert.equal(commandOutput(["add", "x", "--json"], { mixed: err, out: "", err }), err);
+});
+
+test("commandOutput: without --json, output keeps the order it arrived in", async () => {
+  const { commandOutput } = await import("../src/project.mjs");
+  assert.equal(commandOutput(["lint"], { mixed: "a\nERR\nb\n", out: "a\nb\n", err: "ERR\n" }), "a\nERR\nb\n");
+});
