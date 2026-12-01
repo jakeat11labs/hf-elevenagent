@@ -1,0 +1,29 @@
+src/watch.mjs
+  s_8c398548d463f4::t_e47582c198a36c 3-4,6-7,31-47,72-74,93,149,188-192,195-219
+test/watch.test.mjs
+  s_8c398548d463f4::t_2ac7aef07a6c92 1-18
+CLAUDE.md
+  s_8c398548d463f4::t_e47582c198a36c 51
+README.md
+  s_8c398548d463f4::t_e47582c198a36c 69
+src/cli.mjs
+  s_8c398548d463f4::t_2ac7aef07a6c92 17
+package.json
+  s_8c398548d463f4::t_b38f4d5d0bacf9 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f57be3e45eeea07ecc2176f67c7670cf26ab99c3",
+  "prompts": {},
+  "sessions": {
+    "s_8c398548d463f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "36804cd0-c430-43e5-b5e6-e62416089446",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Jake Rains <jake@elevenlabs.io>"
+    }
+  }
+}
