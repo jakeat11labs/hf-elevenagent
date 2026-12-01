@@ -338,7 +338,7 @@ test("find_beats: runs local analysis only, writes the beat file, snaps planned 
   assert.match(out, /tempo about 120 BPM/);
   assert.match(out, /Drop planned 3\.5, heard at about 4/);
   const logged = args();
-  assert.match(logged, /--yes hyperframes beats assets\/song\.mp3 --json/);
+  assert.match(logged, /--yes hyperframes@\d+\.\d+\.\d+ beats assets\/song\.mp3 --json/);
   assert.match(logged, /--quality local/);
   assert.doesNotMatch(logged, /best/);
   const file = JSON.parse(fs.readFileSync(path.join(root, "beats/assets/song.mp3.json"), "utf8"));

@@ -222,14 +222,38 @@ const VALUE_FLAGS = new Set(["--output", "--format", "--quality", "--fps", "--bu
 // documented opt-out; it applies to this process only and changes no settings).
 export const HF_ENV = () => ({ ...process.env, NO_COLOR: "1", FORCE_COLOR: "0", CI: "1", HYPERFRAMES_NO_TELEMETRY: "1" });
 
-// Start `npx --yes hyperframes <args>` after checking it against the list above.
-// Throws on a refused command; the caller owns the child process.
-export function spawnHyperframes(args, cwd) {
-  checkHyperframesArgs(args);
-  return spawn("npx", ["--yes", "hyperframes", ...args], { cwd, env: HF_ENV(), stdio: ["ignore", "pipe", "pipe"], detached: true });
+// The HyperFrames CLI version these tools were written against. A bare
+// `npx hyperframes` runs whatever copy is installed globally or left in npx's
+// cache, which can be far older and lack the commands and --json output the
+// tools read. So a version is always named: the one the project's own scripts
+// pin (HyperFrames writes `hyperframes@X.Y.Z` into package.json) when that is
+// this version or newer, otherwise this one.
+export const HF_CLI_VERSION = "0.9.86";
+const newerOrSame = (a, b) => {
+  const x = a.split(".").map(Number), y = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
+  return true;
+};
+export function hyperframesSpec(cwd) {
+  let pinned = null;
+  try {
+    const scripts = JSON.parse(fs.readFileSync(path.join(cwd, "package.json"), "utf8")).scripts || {};
+    for (const v of Object.values(scripts)) {
+      const m = String(v).match(/\bhyperframes@(\d+\.\d+\.\d+)(?![\w.-])/);
+      if (m && (!pinned || newerOrSame(m[1], pinned))) pinned = m[1];
+    }
+  } catch {}
+  return `hyperframes@${pinned && newerOrSame(pinned, HF_CLI_VERSION) ? pinned : HF_CLI_VERSION}`;
 }
 
-// Run `npx --yes hyperframes <args>` in cwd and collect its output. Never throws:
+// Start `npx --yes hyperframes@<version> <args>` after checking it against the
+// list above. Throws on a refused command; the caller owns the child process.
+export function spawnHyperframes(args, cwd) {
+  checkHyperframesArgs(args);
+  return spawn("npx", ["--yes", hyperframesSpec(cwd), ...args], { cwd, env: HF_ENV(), stdio: ["ignore", "pipe", "pipe"], detached: true });
+}
+
+// Run `npx --yes hyperframes@<version> <args>` in cwd and collect its output. Never throws:
 // resolves { code, text }, with code 127 if npx could not start and 126 if the
 // command is not one a tool may run.
 export function runHyperframes(args, cwd, { timeoutMs = TOOL_BUDGET_MS - 5_000 } = {}) {

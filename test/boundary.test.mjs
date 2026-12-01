@@ -11,7 +11,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Drafts, HF_COMMANDS, Project, checkHyperframesArgs, runHyperframes, CHECKS } from "../src/project.mjs";
+import { Drafts, HF_CLI_VERSION, HF_COMMANDS, Project, checkHyperframesArgs, runHyperframes, CHECKS } from "../src/project.mjs";
 import { makeTools } from "../src/tools/index.mjs";
 import { CHECK_ARGS } from "../src/tools/_hyperframes.mjs";
 import { snapshotArgs } from "../src/tools/_frames.mjs";
@@ -99,11 +99,11 @@ test("nothing starts HyperFrames except the guarded function", () => {
   }
   const project = fs.readFileSync(path.join(SRC, "project.mjs"), "utf8");
   assert.equal((project.match(/spawn\("npx"/g) || []).length, 1, "project.mjs starts npx in exactly one place");
-  assert.match(project, /export function spawnHyperframes\(args, cwd\) \{\n  checkHyperframesArgs\(args\);\n  return spawn\("npx", \["--yes", "hyperframes", \.\.\.args\]/);
+  assert.match(project, /export function spawnHyperframes\(args, cwd\) \{\n  checkHyperframesArgs\(args\);\n  return spawn\("npx", \["--yes", hyperframesSpec\(cwd\), \.\.\.args\]/);
   for (const f of files) {
     const r = rel(f);
     if (r === "project.mjs") continue;
-    assert.ok(!/["']--yes["'],\s*["']hyperframes["']/.test(fs.readFileSync(f, "utf8")), `${r} must not start hyperframes itself`);
+    assert.ok(!/["']--yes["'],\s*(?:["'`]hyperframes|hyperframesSpec)/.test(fs.readFileSync(f, "utf8")), `${r} must not start hyperframes itself`);
   }
   const media = fs.readFileSync(path.join(SRC, "tools", "_media.mjs"), "utf8");
   for (const m of media.matchAll(/[^.\w]run\(\s*(?:"([^"]+)"|(\w+))/g)) if (m[1] || m[2] !== "cmd") assert.equal(m[1], "ffmpeg");
@@ -142,7 +142,7 @@ test("every tool's HyperFrames command passes the guard and runs with telemetry 
     assert.ok(commands.has(c), `some tool ran hyperframes ${c}`);
   }
   for (const c of seen) {
-    assert.deepEqual(c.args.slice(0, 2), ["--yes", "hyperframes"]);
+    assert.deepEqual(c.args.slice(0, 2), ["--yes", `hyperframes@${HF_CLI_VERSION}`]);
     assert.doesNotThrow(() => checkHyperframesArgs(c.args.slice(2)), `hyperframes ${c.args.slice(2).join(" ")}`);
     assert.ok(c.telemetryOff, `telemetry was on for hyperframes ${c.args[2]}`);
   }

@@ -161,3 +161,19 @@ test("commandOutput: without --json, output keeps the order it arrived in", asyn
   const { commandOutput } = await import("../src/project.mjs");
   assert.equal(commandOutput(["lint"], { mixed: "a\nERR\nb\n", out: "a\nb\n", err: "ERR\n" }), "a\nERR\nb\n");
 });
+
+test("hyperframesSpec: always names a version, the project's own when it is new enough", async () => {
+  const { hyperframesSpec, HF_CLI_VERSION } = await import("../src/project.mjs");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hfe-spec-"));
+  const withScripts = (scripts) => { fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ scripts })); return hyperframesSpec(dir); };
+  assert.equal(hyperframesSpec(dir), `hyperframes@${HF_CLI_VERSION}`); // no package.json
+  fs.writeFileSync(path.join(dir, "package.json"), "not json");
+  assert.equal(hyperframesSpec(dir), `hyperframes@${HF_CLI_VERSION}`);
+  assert.equal(withScripts({ dev: "vite" }), `hyperframes@${HF_CLI_VERSION}`);
+  assert.equal(withScripts({ dev: "npx --yes hyperframes@0.7.18 preview" }), `hyperframes@${HF_CLI_VERSION}`); // too old for the tools
+  assert.equal(withScripts({ dev: "npx --yes hyperframes@0.10.6 preview", check: "npx --yes hyperframes@0.10.6 check" }), "hyperframes@0.10.6");
+  assert.equal(withScripts({ a: "npx hyperframes@1.2.0 check", b: "npx hyperframes@1.10.0 render" }), "hyperframes@1.10.0");
+  assert.equal(withScripts({ dev: "npx hyperframes@latest preview" }), `hyperframes@${HF_CLI_VERSION}`);
+  assert.equal(withScripts({ dev: "npx hyperframes@9.9.9-beta.1 preview; rm -rf x" }), `hyperframes@${HF_CLI_VERSION}`); // only plain X.Y.Z is taken
+  fs.rmSync(dir, { recursive: true, force: true });
+});
