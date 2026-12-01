@@ -1,0 +1,21 @@
+src/watch.mjs
+  s_8c398548d463f4::t_ac051c52772a59 43-45,47-49,53,57-58,65-70,72-74,76-77,79,81,166
+package.json
+  s_8c398548d463f4::t_780f26c44b3e2c 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7a11889c6348b901fd446d0f0f33722a915dce33",
+  "prompts": {},
+  "sessions": {
+    "s_8c398548d463f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "36804cd0-c430-43e5-b5e6-e62416089446",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Jake Rains <jake@elevenlabs.io>"
+    }
+  }
+}
