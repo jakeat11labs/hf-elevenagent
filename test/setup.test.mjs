@@ -8,7 +8,8 @@ import os from "node:os";
 import path from "node:path";
 import { DEFAULTS } from "../src/core.mjs";
 import {
-  HF_BACKUP, addToHyperFrames, chooseInHyperFrames, hfEntryId, hyperFramesChoice, hyperFramesEntry, keyAccess, parseArgs, removeFromHyperFrames,
+  HF_BACKUP, addToHyperFrames, chooseInHyperFrames, createAgent, evaluate, hfEntryId, hyperFramesChoice, hyperFramesEntry, isNewer, keyAccess, parseArgs,
+  removeFromHyperFrames, stampTags, syncAgent, writtenBy,
 } from "../src/setup.mjs";
 import { SFX_MODEL } from "../src/tools/sfx.mjs";
 import { STT_MODEL } from "../src/tools/transcribe.mjs";
@@ -173,4 +174,57 @@ test("DEFAULTS name the settings the tools use, with the same values", () => {
   assert.equal(DEFAULTS.video_model, VIDEO_MODEL);
   assert.equal(DEFAULTS.video_tools, false);
   assert.equal(DEFAULTS.video_resolution, "720p");
+});
+
+const VERSION = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+
+test("the version tag is read, replaced and compared by number", () => {
+  assert.equal(writtenBy(["hyperframes", "hf-elevenagent-v0.5.6"]), "0.5.6");
+  assert.equal(writtenBy(["hyperframes"]), null);
+  assert.deepEqual(stampTags(["a", "hf-elevenagent-v0.4.0", "b"], "0.5.6"), ["a", "b", "hf-elevenagent-v0.5.6"]);
+  assert.equal(isNewer("0.10.0", "0.9.9"), true);
+  assert.equal(isNewer("0.5.6", "0.5.6"), false);
+  assert.equal(isNewer("0.5.5", "0.5.6"), false);
+  assert.equal(evaluate({ agent_id: "a", tags: ["hf-elevenagent-v99.0.0"] }).newer, "99.0.0");
+  assert.equal(evaluate({ agent_id: "a", tags: ["hf-elevenagent-v0.0.1"] }).newer, null);
+  assert.equal(evaluate({ agent_id: "a" }).newer, null);
+});
+
+// A stubbed ElevenLabs that records every call and answers POSTs with new ids.
+function fakeApi(t, agent) {
+  const seen = [];
+  let n = 0;
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    const u = String(url).replace("https://api.elevenlabs.io", "");
+    const body = init.body ? JSON.parse(init.body) : undefined;
+    seen.push({ method: init.method, url: u, body });
+    const json = (o) => new Response(JSON.stringify(o), { status: 200 });
+    if (init.method === "GET" && u.startsWith("/v1/convai/agents/")) return json(agent);
+    if (init.method === "POST" && u === "/v1/convai/tools") return json({ id: `tool_${++n}` });
+    if (init.method === "POST" && u === "/v1/convai/agents/create") return json({ agent_id: "agent_new" });
+    if (init.method === "PATCH") return json({});
+    throw new Error(`unexpected ${init.method} ${u}`);
+  });
+  return seen;
+}
+
+test("an agent written by a newer version is never updated by an older one", async (t) => {
+  const agent = { agent_id: "agent_x", name: "Shared", tags: ["elevenagents-harness", "hf-elevenagent-v99.0.0"], conversation_config: { agent: { prompt: { tool_ids: [] } } } };
+  const seen = fakeApi(t, agent);
+  await assert.rejects(syncAgent("sk_test", { id: "agent_x" }), /set up by hf-elevenagent 99\.0\.0, newer than this copy/);
+  assert.deepEqual(seen.map((c) => c.method), ["GET"]); // read only: nothing created or changed
+});
+
+test("creating or updating an agent stamps this version on it", async (t) => {
+  const agent = { agent_id: "agent_x", name: "Old", tags: ["elevenagents-harness", "hf-elevenagent-v0.0.1"], conversation_config: { agent: { prompt: { tool_ids: [] } } } };
+  const seen = fakeApi(t, agent);
+  await syncAgent("sk_test", { id: "agent_x" });
+  const patch = seen.find((c) => c.method === "PATCH" && c.url === "/v1/convai/agents/agent_x");
+  assert.deepEqual(patch.body.tags, ["elevenagents-harness", `hf-elevenagent-v${VERSION}`]);
+  t.mock.restoreAll();
+  const seen2 = fakeApi(t, agent);
+  assert.equal(await createAgent("sk_test"), "agent_new");
+  const create = seen2.find((c) => c.url === "/v1/convai/agents/create");
+  assert.equal(writtenBy(create.body.tags), VERSION);
+  assert.ok(create.body.tags.includes("elevenagents-harness"));
 });

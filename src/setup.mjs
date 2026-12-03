@@ -98,6 +98,18 @@ const FILE_TOOLS = ["list_files", "read_file", "search_files", "write_file", "ed
 const plain = (k) => k.replace(/_/g, " ");
 const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
 
+// The agent carries the version of hf-elevenagent that last wrote it as a tag,
+// so an older copy on a teammate's Mac never rolls a shared agent back.
+const VERSION_TAG = "hf-elevenagent-v";
+export const writtenBy = (tags = []) => tags.find((t) => t.startsWith(VERSION_TAG))?.slice(VERSION_TAG.length) || null;
+export const stampTags = (tags = [], version = VERSION) => [...tags.filter((t) => !t.startsWith(VERSION_TAG)), VERSION_TAG + version];
+export function isNewer(a, b) {
+  const pa = String(a).split(".").map(Number), pb = String(b).split(".").map(Number);
+  for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
+  return false;
+}
+const newerNote = (v) => `set up by hf-elevenagent ${v}, newer than this copy (${VERSION}): run hf-elevenagent update`;
+
 // Does `have` carry every value `want` sets? Extra keys in `have` are fine;
 // lists of plain values compare as sets.
 export function covers(want, have) {
@@ -186,8 +198,10 @@ export function evaluate(agent) {
     ...(extra.length ? [`retired tools attached: ${extra.join(", ")}`] : []),
     ...(promptDiffers ? ["older instructions"] : []),
   ];
+  const by = writtenBy(agent.tags);
   return {
     id: agent.agent_id, name: agent.name, model: p.llm, effort: p.reasoning_effort,
+    newer: by && isNewer(by, VERSION) ? by : null,
     candidate: (agent.tags || []).includes(AGENT_TAG) || FILE_TOOLS.every((n) => live.has(n)),
     missing, changed, extra, promptDiffers, settings, issues, overrides: agent.platform_settings?.overrides || {},
   };
@@ -201,6 +215,8 @@ export function evaluate(agent) {
 export async function syncAgent(key, found, onStep = () => {}) {
   onStep("Reading the agent");
   const agent = await api("GET", `/v1/convai/agents/${found.id}`, { key });
+  const by = writtenBy(agent.tags);
+  if (by && isNewer(by, VERSION)) throw new Error(`it was ${newerNote(by)}`);
   const ids = agent.conversation_config?.agent?.prompt?.tool_ids || [];
   const attached = [];
   for (const id of ids) {
@@ -232,6 +248,7 @@ export async function syncAgent(key, found, onStep = () => {}) {
     const settings = Object.fromEntries(Object.entries(TEMPLATE.prompt).filter(([k]) => k !== "prompt" && !OWNER_SETTINGS.has(k)));
     onStep("Updating the agent");
     await api("PATCH", `/v1/convai/agents/${found.id}`, { key, body: {
+      tags: stampTags(agent.tags),
       conversation_config: {
         conversation: TEMPLATE.conversation,
         agent: { prompt: { ...settings, prompt: TEMPLATE.prompt.prompt, tool_ids: toolIds } },
@@ -258,7 +275,7 @@ export async function createAgent(key, onStep = () => {}, { name = TEMPLATE.name
     onStep("Creating the agent");
     const r = await api("POST", "/v1/convai/agents/create", { key, body: {
       name,
-      tags,
+      tags: stampTags(tags),
       conversation_config: {
         agent: { first_message: TEMPLATE.first_message, language: TEMPLATE.language, prompt: { ...TEMPLATE.prompt, tool_ids: toolIds } },
         conversation: TEMPLATE.conversation,
@@ -512,7 +529,7 @@ async function setupInteractive(opts) {
       });
       const items = found.map((x) => ({
         value: x.id, label: clip(x.name, 34), labelWidth: 36, marked: x.id === current ? "in use here" : undefined,
-        detail: x.issues.length ? c.yellow("needs an update: " + x.issues.join(", ")) : c.green("ready") + c.gray(`  ${x.model}${x.effort ? " · " + x.effort : ""}`),
+        detail: x.issues.length && x.newer ? c.yellow(newerNote(x.newer)) : x.issues.length ? c.yellow("needs an update: " + x.issues.join(", ")) : c.green("ready") + c.gray(`  ${x.model}${x.effort ? " · " + x.effort : ""}`),
       }));
       items.push({ value: "__create__", label: found.length ? "Create a fresh copy" : "Create it in my workspace", labelWidth: 36,
         detail: c.gray(`adds the agent and its ${TEMPLATE.tools.length} tools`), group: found.length ? "Or" : undefined });
@@ -533,7 +550,8 @@ async function setupInteractive(opts) {
       }
     } else {
       agentId = f.id; agentNote = `using “${f.name}”`;
-      if (f.issues.length) {
+      if (f.issues.length && f.newer) agentNote += `, left as is (${newerNote(f.newer)})`;
+      else if (f.issues.length) {
         const fix = await pickList({ header: header(2, `“${f.name}” ${f.issues.join(", ")}`), items: [
           { value: true, label: "Update it", detail: c.gray("current tools, instructions and settings; keeps its model") },
           { value: false, label: "Leave it as is", detail: c.gray("it still works, with those limits") },
@@ -755,7 +773,8 @@ export async function doctor() {
   let f;
   try {
     f = evaluate(await api("GET", `/v1/convai/agents/${cfg.agent_id}`, { key: src.key }));
-    row(!f.issues.length, "Agent", `${f.name}  ·  ${f.model}${f.effort ? " · " + f.effort : ""}${f.issues.length ? "  ·  " + f.issues.join(", ") + "  ·  run hf-elevenagent setup to update it" : ""}`);
+    const drift = !f.issues.length ? "" : f.newer ? "  ·  " + newerNote(f.newer) : "  ·  " + f.issues.join(", ") + "  ·  run hf-elevenagent setup to update it";
+    row(!f.issues.length, "Agent", `${f.name}  ·  ${f.model}${f.effort ? " · " + f.effort : ""}${drift}`);
   } catch (e) { row(false, "Agent", e.status === 404 ? "not found in this key's workspace: run hf-elevenagent setup" : e.message); return 1; }
   row(cfg.model ? true : null, "Model", cfg.model ? `${cfg.model}${cfg.effort ? " · " + cfg.effort : ""}` : "agent default (run hf-elevenagent to change)");
   // Medium and high effort often miss ElevenLabs' 15-second start limit before a whole composition is written.
