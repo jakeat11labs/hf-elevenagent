@@ -97,6 +97,10 @@ Run the same command again, or `hf-elevenagent update`. Either one reinstalls th
    - Pick low effort with `hf-elevenagent`. Medium or high effort is the usual cause.
    - Run `hf-elevenagent doctor`. It flags agents missing the 15-second wait, the backup models or the current instructions, and `hf-elevenagent setup` fixes them.
 
+## Using HyperFrames in Claude Desktop instead
+
+The bridge above is for HyperFrames Studio on a Mac. To make HyperFrames videos inside Claude Desktop's Cowork mode, with ElevenLabs for the media, there are two separate skills in [`skills/`](skills/). Download them from the [skills release](https://github.com/jakeat11labs/hf-elevenagent/releases?q=skills) and upload them in Claude Desktop. [`skills/README.md`](skills/README.md) has the steps and the network hosts to allow.
+
 ## For maintainers
 
 - The agent definition lives in this repo: the instructions in `agent/prompt/`, the settings in `agent/settings.json`, and the tools in `src/tools/` (see `docs/tool-authoring.md`). Setup creates agents from it, and offers to update an existing agent that differs. To see how a live agent differs, run `node scripts/diff-agent.mjs <agent_id>`.
@@ -107,4 +111,4 @@ Run the same command again, or `hf-elevenagent update`. Either one reinstalls th
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The skills in `skills/` are adapted from HeyGen's HyperFrames skills and stay under the Apache License 2.0 ([skills/LICENSE](skills/LICENSE)).
