@@ -55,7 +55,7 @@ Setup options:
 - `--yes`: no questions. Uses the key it finds and the agent this Mac already uses (or the best match in the workspace, or a new one), and adds it to HyperFrames' list. It never changes which agent HyperFrames uses.
 - `--agent <agent_id>`: connect to that agent instead of searching. The ID is on the agent's page in ElevenLabs.
 
-With the installer, pass options after `bash -s --`, for example `curl -fsSL …/install.sh | bash -s -- --agent agent_123`. To install a particular version, set `HF_ELEVENAGENT_REF` to a tag, branch or commit: `curl -fsSL …/install.sh | HF_ELEVENAGENT_REF=v0.5.0 bash`.
+With the installer, pass options after `bash -s --`, for example `curl -fsSL …/install.sh | bash -s -- --agent agent_123`. To install a particular version, set `HF_ELEVENAGENT_REF` to a tag, branch or commit: `curl -fsSL …/install.sh | HF_ELEVENAGENT_REF=v0.5.6 bash`.
 
 ### Updating
 
