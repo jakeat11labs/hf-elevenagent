@@ -1,0 +1,19 @@
+README.md
+  s_7c93e6e28300ff::t_e8a9319a6b65f9 58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7f752e9c243edde9104088b883dc59d4d5007bd6",
+  "prompts": {},
+  "sessions": {
+    "s_7c93e6e28300ff": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01fa2079-500b-486f-afb5-45b5baf23516",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jake Rains <jake@elevenlabs.io>"
+    }
+  }
+}
