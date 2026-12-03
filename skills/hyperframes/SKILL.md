@@ -1,9 +1,9 @@
 ---
-name: hyperframes-cowork
-description: Read first to make, edit, animate or render any video with HyperFrames (HTML rendered to video) in Claude Desktop (Cowork) or another no-account setup, including launch films, explainers, music videos, charts, maps, vertical clips, title cards, captions and overlays. Holds the render contract, the work loop and what each kind of video needs.
+name: hyperframes
+description: Read first to make, edit, animate or render any video with HyperFrames (HTML rendered to video), including launch films, explainers, music videos, charts, maps, vertical clips, title cards, captions and overlays. Holds the render contract, the work loop and what each kind of video needs.
 ---
 
-**Running the CLI:** every `npx hyperframes <command>` here means `node <SKILLS>/hyperframes-cowork/scripts/plugin-cli.mjs <command>` run in the project, where `<SKILLS>` holds this skill's folder ([rules](references/plugin-installation.md)).
+**Running the CLI:** every `npx hyperframes <command>` here means `node <SKILLS>/hyperframes/scripts/plugin-cli.mjs <command>` run in the project, where `<SKILLS>` holds this skill's folder ([rules](references/plugin-installation.md)).
 
 **No account:** this copy works without a HyperFrames or HeyGen account. Do not run `auth`, `billing`, `cloud`, `usage`, `events`, `publish`, `share`, `templates`, `reverse` or `media-use`, and never ask the person to sign in to HyperFrames. Generated media comes from the ElevenLabs connector (`references/media.md`).
 

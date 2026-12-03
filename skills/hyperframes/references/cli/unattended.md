@@ -11,7 +11,7 @@ With no version, `npx` asks the registry for the latest release on every run and
 
 ## Pin the release
 
-- From a skill, run the CLI through the launcher with an exact release: `node "<SKILLS>/hyperframes-cowork/scripts/plugin-cli.mjs" --cli-version <exact-version> <command>` ([rules](../plugin-installation.md)). Take the version from the person or from `--cli-version latest --version`, never from the project's own files.
+- From a skill, run the CLI through the launcher with an exact release: `node "<SKILLS>/hyperframes/scripts/plugin-cli.mjs" --cli-version <exact-version> <command>` ([rules](../plugin-installation.md)). Take the version from the person or from `--cli-version latest --version`, never from the project's own files.
 - An agent keeps using the launcher, which refuses releases below its floor and starts npm in the home folder. It does not run a project's `npm run` scripts, install the CLI into the project, or use a release the project's files name, unless the person asks for that command by name. A project from someone else is never run through its own scripts, pins, `.npmrc` or `node_modules`.
 - A person's own pipeline, on a project they wrote, may skip the launcher. A scaffolded project (`hyperframes init`) ships `npm run dev|check|render`, each pinned (`npx …hyperframes@<version>…`) to the release that created the project. Their pipeline can run those, or install once — `npm i hyperframes@<version>` then `node_modules/.bin/hyperframes <command>`, or `npm i -g hyperframes@<version>` then `hyperframes <command>` — and skip the fetch and the cache race altogether. That is the person's setup, not a route for an agent.
 

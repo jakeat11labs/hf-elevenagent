@@ -4,7 +4,7 @@
 the CLI as `npx hyperframes` (or bare `hyperframes`). Run each of those commands as:
 
 ```bash
-node "<SKILLS>/hyperframes-cowork/scripts/plugin-cli.mjs" <command> <args...>
+node "<SKILLS>/hyperframes/scripts/plugin-cli.mjs" <command> <args...>
 ```
 
 Run it in the user's project directory, never in the skills directory. npm starts in the home
@@ -27,5 +27,5 @@ Take an exact version from the person, from the version an upgrade moves the pin
 pin does not choose the CLI unless the person asks for that release. The launcher refuses a release older than its floor (currently 0.9.80), the oldest one with
 the protections for received projects, and its error names the floor.
 Use the launcher from the loaded skill installation for commands shown in CLI output, too.
-For example, run `node "<SKILLS>/hyperframes-cowork/scripts/plugin-cli.mjs" --cli-version latest --version`
+For example, run `node "<SKILLS>/hyperframes/scripts/plugin-cli.mjs" --cli-version latest --version`
 to read the current release. If the installed launcher lacks this option, tell the person this copy of the skill is out of date. This copy is updated by uploading a newer one.

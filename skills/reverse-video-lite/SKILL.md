@@ -3,15 +3,15 @@ name: reverse-video-lite
 description: Rebuild a video file as an editable HyperFrames project with no account or sign-in - titles, captions, graphics, UI and layout redrawn in HTML and checked against the original frame by frame, with people and painted footage kept as the original's own clips. Use to reverse, recreate, remake or replicate a video the person has the right to use, and wherever reverse-any-video is asked for but is not installed.
 ---
 
-**Running the CLI:** every `npx hyperframes <command>` here means `node <SKILLS>/hyperframes-cowork/scripts/plugin-cli.mjs <command>` run in the project, where `<SKILLS>` holds this skill's folder ([rules](../hyperframes-cowork/references/plugin-installation.md)). The `hyperframes-cowork` skill must be installed beside this one.
+**Running the CLI:** every `npx hyperframes <command>` here means `node <SKILLS>/hyperframes/scripts/plugin-cli.mjs <command>` run in the project, where `<SKILLS>` holds this skill's folder ([rules](../hyperframes/references/plugin-installation.md)). The `hyperframes` skill must be installed beside this one.
 
 # Reverse a video (lite)
 
-The result is a HyperFrames project whose render matches the original frame for frame and stays editable. Build to the `/hyperframes-cowork` contract and work the way you normally would, with ffmpeg, python and your own eyes. Reverse only videos the person has the right to use.
+The result is a HyperFrames project whose render matches the original frame for frame and stays editable. Build to the `/hyperframes` contract and work the way you normally would, with ffmpeg, python and your own eyes. Reverse only videos the person has the right to use.
 
 This version runs entirely on the local machine and needs no account. It redraws what is drawn and keeps what is filmed: it generates no footage, re-shoots no one and edits no frame of the original. Use only the commands named here. Do not run `reverse`, `auth`, `billing`, `cloud` or `media-use`, and never ask the person to sign in: if a step seems to need an account, do that step with ffmpeg or python instead.
 
-In Claude's desktop app or another sandbox, read `../hyperframes-cowork/references/sandbox.md` before the first command.
+In Claude's desktop app or another sandbox, read `../hyperframes/references/sandbox.md` before the first command.
 
 Tell the person at the start what they will get:
 

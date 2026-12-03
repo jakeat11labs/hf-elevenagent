@@ -4,16 +4,16 @@ Two agent skills for making videos with [HyperFrames](https://github.com/heygen-
 
 | Skill | What it does |
 | --- | --- |
-| `hyperframes-cowork` | Make, edit and render any HyperFrames video. Includes the CLI, registry and local-media guides, and `references/sandbox.md`, which explains what works inside Cowork's Linux VM. |
-| `reverse-video-lite` | Rebuild an existing video as an editable HyperFrames project. Needs `hyperframes-cowork` installed too. |
+| `hyperframes` | Make, edit and render any HyperFrames video. Includes the CLI, registry and local-media guides, and `references/sandbox.md`, which explains what works inside Cowork's Linux VM. |
+| `reverse-video-lite` | Rebuild an existing video as an editable HyperFrames project. Needs `hyperframes` installed too. |
 
 **These are unofficial.** They are adapted from HeyGen's HyperFrames skills and are not made or supported by HeyGen.
 
 ## Install
 
-1. Download `hyperframes-cowork.skill` and `reverse-video-lite.skill` from the [latest skills release](https://github.com/jakeat11labs/hf-elevenagent/releases?q=skills).
+1. Download `hyperframes.skill` and `reverse-video-lite.skill` from the [latest skills release](https://github.com/jakeat11labs/hf-elevenagent/releases?q=skills).
 2. In Claude Desktop, open **Settings → Capabilities → Skills**, choose **Upload skill**, and upload each file.
-3. Under **Settings → Capabilities**, allow these network hosts. Without them, some steps can't run, as listed in `hyperframes-cowork/references/sandbox.md`:
+3. Under **Settings → Capabilities**, allow these network hosts. Without them, some steps can't run, as listed in `hyperframes/references/sandbox.md`:
    - `registry.npmjs.org` (required: the CLI comes from npm)
    - `storage.googleapis.com` (the headless Chrome used to render)
    - `raw.githubusercontent.com` (the ready-made block and component registry)
@@ -22,7 +22,7 @@ Two agent skills for making videos with [HyperFrames](https://github.com/heygen-
 
 On a Team or Enterprise plan, an admin may need to allow skills or hosts.
 
-To update, download the newer `.skill` files and upload them again.
+It keeps the name `hyperframes`, so uploading it replaces an installed `hyperframes` skill, and uploading a newer one updates it.
 
 ## Building the packages from this folder
 
@@ -30,7 +30,7 @@ A `.skill` file is a zip of the skill's folder:
 
 ```bash
 cd skills
-zip -rqXD hyperframes-cowork.skill hyperframes-cowork -x '*.DS_Store'
+zip -rqXD hyperframes.skill hyperframes -x '*.DS_Store'
 zip -rqXD reverse-video-lite.skill reverse-video-lite -x '*.DS_Store'
 ```
 
@@ -40,7 +40,7 @@ Adapted from the HyperFrames skills in [heygen-com/hyperframes](https://github.c
 
 Changes from the originals:
 
-- `hyperframes-cowork` combines the `hyperframes`, `hyperframes-cli`, `hyperframes-registry` and `media-use` skills into one. The other three became `references/cli.md`, `references/registry.md` and `references/media.md`, with their own reference files in `references/cli/`, `references/registry/` and `references/media/`.
+- `hyperframes` folds the `hyperframes-cli`, `hyperframes-registry` and `media-use` skills into the `hyperframes` skill. Those three became `references/cli.md`, `references/registry.md` and `references/media.md`, with their own reference files in `references/cli/`, `references/registry/` and `references/media/`.
 - Added `references/sandbox.md`, about running in Cowork's VM: no admin rights, the hosts it can reach, a headless Chrome for Linux arm64, fonts, and handing over without the Studio preview.
 - Removed everything that needs a HyperFrames or HeyGen account, and the HeyGen-backed media: cloud rendering, publishing and sharing, sign-in, `media-use`'s HeyGen tools, and the plugin-install instructions. Generated media points to the ElevenLabs connector instead.
 - Edited `SKILL.md` and most files under `references/` to match. The bundled scripts are unchanged apart from their tests, which were removed because they need the full upstream repository.
