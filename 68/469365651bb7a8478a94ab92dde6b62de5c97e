@@ -1,0 +1,242 @@
+README.md
+  s_7c93e6e28300ff::t_84dbcd6d81a8d8 100-103,114
+skills/reverse-video-lite/SKILL.md
+  s_7c93e6e28300ff::t_3cca45108d3f5f 43,47
+  s_7c93e6e28300ff::t_26b3e7ca924831 6,10,14
+  s_9325a9268beb9c::t_141f9a172e2f88 15
+  s_9325a9268beb9c::t_c4fe7bd3d2a94a 1-5,7-9,11-13,16-42,44-46,48-49
+skills/README.md
+  s_7c93e6e28300ff::t_f27c7fd43be500 1-49
+skills/hyperframes-cowork/references/registry/discovery.md
+  s_7c93e6e28300ff::t_26b3e7ca924831 1-217
+skills/hyperframes-cowork/references/cli/preview-render.md
+  s_7c93e6e28300ff::t_26b3e7ca924831 1-159
+skills/reverse-video-lite/references/match.md
+  s_9325a9268beb9c::t_c4fe7bd3d2a94a 1-39
+skills/hyperframes-cowork/references/skill-lifecycle.md
+  s_7c93e6e28300ff::t_26b3e7ca924831 1-22
+skills/hyperframes-cowork/references/cli/upgrade-info-misc.md
+  s_7c93e6e28300ff::t_26b3e7ca924831 1-126
+skills/LICENSE
+  s_7c93e6e28300ff::t_1360c5c1a46acc 1-190
+.gitignore
+  s_7c93e6e28300ff::t_84dbcd6d81a8d8 5
+skills/hyperframes-cowork/references/cli/unattended.md
+  s_7c93e6e28300ff::t_26b3e7ca924831 1-22
+skills/hyperframes-cowork/references/plugin-installation.md
+  s_7c93e6e28300ff::t_26b3e7ca924831 1-31
+skills/hyperframes-cowork/SKILL.md
+  s_7c93e6e28300ff::t_26b3e7ca924831 1-82
+skills/hyperframes-cowork/assets/frame-presets/biennale-yellow/FRAME.md
+  s_9325a9268beb9c::t_611aa087f9dac3 1-289
+skills/hyperframes-cowork/assets/frame-presets/biennale-yellow/caption-skin.html
+  s_9325a9268beb9c::t_ab334919850f4b 1-220
+skills/hyperframes-cowork/assets/frame-presets/biennale-yellow/frame-showcase.html
+  s_9325a9268beb9c::t_6566378a9b3494 1-1214
+skills/hyperframes-cowork/assets/frame-presets/blockframe/FRAME.md
+  s_9325a9268beb9c::t_e04877af1a7bc3 1-275
+skills/hyperframes-cowork/assets/frame-presets/blockframe/caption-skin.html
+  s_9325a9268beb9c::t_a7c84413dc48d8 1-223
+skills/hyperframes-cowork/assets/frame-presets/blockframe/frame-showcase.html
+  s_9325a9268beb9c::t_34d43cd16747f9 1-1347
+skills/hyperframes-cowork/assets/frame-presets/blue-professional/FRAME.md
+  s_9325a9268beb9c::t_227470a8fb24f8 1-307
+skills/hyperframes-cowork/assets/frame-presets/blue-professional/caption-skin.html
+  s_9325a9268beb9c::t_be2dd419e72590 1-222
+skills/hyperframes-cowork/assets/frame-presets/blue-professional/frame-showcase.html
+  s_9325a9268beb9c::t_238284229616ed 1-1372
+skills/hyperframes-cowork/assets/frame-presets/bold-poster/FRAME.md
+  s_9325a9268beb9c::t_d8fcbd28cac0fc 1-275
+skills/hyperframes-cowork/assets/frame-presets/bold-poster/caption-skin.html
+  s_9325a9268beb9c::t_c31355a7664893 1-229
+skills/hyperframes-cowork/assets/frame-presets/bold-poster/frame-showcase.html
+  s_9325a9268beb9c::t_7fd306fb3ea0b5 1-1140
+skills/hyperframes-cowork/assets/frame-presets/broadside/FRAME.md
+  s_9325a9268beb9c::t_5754aa92f0b2ba 1-284
+skills/hyperframes-cowork/assets/frame-presets/broadside/caption-skin.html
+  s_9325a9268beb9c::t_d22e14d7fd0f77 1-224
+skills/hyperframes-cowork/assets/frame-presets/broadside/frame-showcase.html
+  s_9325a9268beb9c::t_77c3a69288760d 1-1166
+skills/hyperframes-cowork/assets/frame-presets/capsule/FRAME.md
+  s_9325a9268beb9c::t_c5dfba0b447ffd 1-284
+skills/hyperframes-cowork/assets/frame-presets/capsule/caption-skin.html
+  s_9325a9268beb9c::t_eb6a487dfb934b 1-223
+skills/hyperframes-cowork/assets/frame-presets/capsule/frame-showcase.html
+  s_9325a9268beb9c::t_0f32c003c0ab89 1-1465
+skills/hyperframes-cowork/assets/frame-presets/cartesian/FRAME.md
+  s_9325a9268beb9c::t_a128fe9d62f001 1-278
+skills/hyperframes-cowork/assets/frame-presets/cartesian/caption-skin.html
+  s_9325a9268beb9c::t_5e0402d963d667 1-221
+skills/hyperframes-cowork/assets/frame-presets/cartesian/frame-showcase.html
+  s_9325a9268beb9c::t_10121be90a6536 1-1263
+skills/hyperframes-cowork/assets/frame-presets/cobalt-grid/FRAME.md
+  s_9325a9268beb9c::t_5bb48ccfc01fc7 1-265
+skills/hyperframes-cowork/assets/frame-presets/cobalt-grid/caption-skin.html
+  s_9325a9268beb9c::t_be28c386bddaea 1-237
+skills/hyperframes-cowork/assets/frame-presets/cobalt-grid/frame-showcase.html
+  s_9325a9268beb9c::t_1590fb9beeca04 1-1468
+skills/hyperframes-cowork/assets/frame-presets/code-editorial/FRAME.md
+  s_9325a9268beb9c::t_f912ce9d594512 1-277
+skills/hyperframes-cowork/assets/frame-presets/code-editorial/caption-skin.html
+  s_9325a9268beb9c::t_dde974a22f7c3b 1-223
+skills/hyperframes-cowork/assets/frame-presets/code-editorial/fonts/OFL-eb-garamond.txt
+  s_9325a9268beb9c::t_3441a09bd4f35b 1-93
+skills/hyperframes-cowork/assets/frame-presets/code-editorial/fonts/OFL-inter.txt
+  s_9325a9268beb9c::t_92af249eaa70b0 1-93
+skills/hyperframes-cowork/assets/frame-presets/code-editorial/fonts/OFL-jetbrains-mono.txt
+  s_9325a9268beb9c::t_2dc9e1a64f8da9 1-93
+skills/hyperframes-cowork/assets/frame-presets/code-editorial/frame-showcase.html
+  s_9325a9268beb9c::t_dd5d60f6993da1 1-1438
+skills/hyperframes-cowork/assets/frame-presets/coral/FRAME.md
+  s_9325a9268beb9c::t_885ae4404bad2f 1-314
+skills/hyperframes-cowork/assets/frame-presets/coral/caption-skin.html
+  s_9325a9268beb9c::t_2afdbccdc31298 1-225
+skills/hyperframes-cowork/assets/frame-presets/coral/frame-showcase.html
+  s_9325a9268beb9c::t_d9e48d406a7fd1 1-1268
+skills/hyperframes-cowork/assets/frame-presets/creative-mode/FRAME.md
+  s_9325a9268beb9c::t_25eacd60499a73 1-333
+skills/hyperframes-cowork/assets/frame-presets/creative-mode/caption-skin.html
+  s_9325a9268beb9c::t_27e7b03d696e6e 1-226
+skills/hyperframes-cowork/assets/frame-presets/creative-mode/frame-showcase.html
+  s_9325a9268beb9c::t_46325a17efbbe7 1-1330
+skills/hyperframes-cowork/assets/frame-presets/daisy-days/FRAME.md
+  s_9325a9268beb9c::t_7b6588ec5c8c35 1-274
+skills/hyperframes-cowork/assets/frame-presets/daisy-days/caption-skin.html
+  s_9325a9268beb9c::t_5719c0bd1c6ba7 1-229
+skills/hyperframes-cowork/assets/frame-presets/daisy-days/frame-showcase.html
+  s_9325a9268beb9c::t_2839c9ddb1eba5 1-1444
+skills/hyperframes-cowork/assets/frame-presets/editorial-forest/FRAME.md
+  s_9325a9268beb9c::t_c060ceee9a074a 1-265
+skills/hyperframes-cowork/assets/frame-presets/editorial-forest/caption-skin.html
+  s_9325a9268beb9c::t_f8c99cd841234d 1-222
+skills/hyperframes-cowork/assets/frame-presets/editorial-forest/frame-showcase.html
+  s_9325a9268beb9c::t_e967c612b69421 1-1273
+skills/hyperframes-cowork/references/captions.md
+  s_9325a9268beb9c::t_d7b7c29a13cb49 1-46
+skills/hyperframes-cowork/references/cli.md
+  s_7c93e6e28300ff::t_d189fe767cc516 1-89
+skills/hyperframes-cowork/references/cli/beats.md
+  s_9325a9268beb9c::t_8188a2098ac457 1-17
+skills/hyperframes-cowork/references/cli/compare-and-batch.md
+  s_9325a9268beb9c::t_1f4c88079c2d1f 1-105
+skills/hyperframes-cowork/references/cli/conventions.md
+  s_9325a9268beb9c::t_7b0a39a6cb3dcd 1-16
+skills/hyperframes-cowork/references/cli/doctor-browser.md
+  s_7c93e6e28300ff::t_22654e253db7ab 1-81
+skills/hyperframes-cowork/references/cli/init-and-scaffold.md
+  s_9325a9268beb9c::t_34fbbf87e8c22d 1-68
+skills/hyperframes-cowork/references/cli/lint-validate-inspect.md
+  s_9325a9268beb9c::t_2af94b923de22b 1-166
+skills/hyperframes-cowork/references/film.md
+  s_9325a9268beb9c::t_65c8afd77e740c 1-48
+skills/hyperframes-cowork/references/format.md
+  s_9325a9268beb9c::t_1aa909212b6030 1-168
+skills/hyperframes-cowork/references/look.md
+  s_9325a9268beb9c::t_ff228633ecea1b 1-69
+skills/hyperframes-cowork/references/media.md
+  s_7c93e6e28300ff::t_8ae5e8a4857c1a 1-74
+skills/hyperframes-cowork/references/media/local.md
+  s_9325a9268beb9c::t_fac2ffcac11092 1-32
+skills/hyperframes-cowork/references/media/mixing.md
+  s_9325a9268beb9c::t_2f60867aa76532 1-72
+skills/hyperframes-cowork/references/media/remove-background.md
+  s_9325a9268beb9c::t_6d0ced5c9b7035 1-143
+skills/hyperframes-cowork/references/media/transcribe.md
+  s_9325a9268beb9c::t_8b3e480f0aada0 1-52
+skills/hyperframes-cowork/references/media/treatment-recipes.md
+  s_9325a9268beb9c::t_fa1e9605960315 1-890
+skills/hyperframes-cowork/references/media/treatments.md
+  s_9325a9268beb9c::t_e0aa9dc6f0fdb7 1-203
+skills/hyperframes-cowork/references/media/tts-local.md
+  s_9325a9268beb9c::t_10031005c58474 1-54
+skills/hyperframes-cowork/references/motion.md
+  s_9325a9268beb9c::t_fc7f33eefced07 1-95
+skills/hyperframes-cowork/references/overlays.md
+  s_9325a9268beb9c::t_4428314cc6629f 1-39
+skills/hyperframes-cowork/references/path-tracing.md
+  s_9325a9268beb9c::t_b8c88d2690154b 1-36
+skills/hyperframes-cowork/references/registry.md
+  s_9325a9268beb9c::t_278cd1f33e8096 1-61
+skills/hyperframes-cowork/references/registry/add-block.md
+  s_9325a9268beb9c::t_6729abc42cf992 1-51
+skills/hyperframes-cowork/references/registry/add-component.md
+  s_9325a9268beb9c::t_729bc0207225d8 1-73
+skills/hyperframes-cowork/references/registry/install-locations.md
+  s_9325a9268beb9c::t_9652dc9b3fed23 1-45
+skills/hyperframes-cowork/references/registry/search.md
+  s_9325a9268beb9c::t_8507fca7f44372 1-53
+skills/hyperframes-cowork/references/registry/wiring-blocks.md
+  s_9325a9268beb9c::t_f97e903be39fbf 1-61
+skills/hyperframes-cowork/references/registry/wiring-components.md
+  s_9325a9268beb9c::t_af973439c78f20 1-39
+skills/hyperframes-cowork/references/review.md
+  s_9325a9268beb9c::t_1cdb55725a974f 1-51
+skills/hyperframes-cowork/references/runtimes.md
+  s_9325a9268beb9c::t_4c6b11934485d6 1-69
+skills/hyperframes-cowork/references/sandbox.md
+  s_7c93e6e28300ff::t_9d027a2fe1ebd1 1-98
+skills/hyperframes-cowork/references/sound.md
+  s_9325a9268beb9c::t_8e852e93d80096 1-44
+skills/hyperframes-cowork/references/spec.md
+  s_9325a9268beb9c::t_2b4ef2a9d7f211 1-76
+skills/hyperframes-cowork/references/story.md
+  s_9325a9268beb9c::t_e811e534a98628 1-103
+skills/hyperframes-cowork/references/storyboard-format.md
+  s_9325a9268beb9c::t_0ea945e46c9716 1-107
+skills/hyperframes-cowork/references/storyboard.md
+  s_9325a9268beb9c::t_5b8b6b3876b329 1-36
+skills/hyperframes-cowork/references/types/3d.md
+  s_9325a9268beb9c::t_fb56be2a0e2d62 1-25
+skills/hyperframes-cowork/references/types/character.md
+  s_9325a9268beb9c::t_3738e55db8a6bc 1-20
+skills/hyperframes-cowork/references/types/data.md
+  s_9325a9268beb9c::t_dffd8aef08032c 1-19
+skills/hyperframes-cowork/references/types/explainer.md
+  s_9325a9268beb9c::t_0eb268d3a2fe1a 1-34
+skills/hyperframes-cowork/references/types/launch.md
+  s_9325a9268beb9c::t_b5e5262c7dc2b0 1-41
+skills/hyperframes-cowork/references/types/music.md
+  s_9325a9268beb9c::t_f62d087decbfc5 1-24
+skills/hyperframes-cowork/references/types/vertical.md
+  s_9325a9268beb9c::t_062780d00f094a 1-23
+skills/hyperframes-cowork/scripts/bake-basemap.mjs
+  s_9325a9268beb9c::t_b07ad7e5068027 1-357
+skills/hyperframes-cowork/scripts/lib/link-safe-write.mjs
+  s_9325a9268beb9c::t_e343e6051a2090 1-86
+skills/hyperframes-cowork/scripts/lib/literal-media-input.mjs
+  s_9325a9268beb9c::t_603301f748341b 1-48
+skills/hyperframes-cowork/scripts/lib/main-module.mjs
+  s_9325a9268beb9c::t_cb77a4c14ebd91 1-13
+skills/hyperframes-cowork/scripts/lib/trusted-package.mjs
+  s_9325a9268beb9c::t_0eca39a4a3e003 1-97
+skills/hyperframes-cowork/scripts/lib/windows-exe-search.mjs
+  s_9325a9268beb9c::t_7416cc629587b4 1-11
+skills/hyperframes-cowork/scripts/locate.mjs
+  s_9325a9268beb9c::t_064673f55c06d6 1-240
+skills/hyperframes-cowork/scripts/plugin-cli.mjs
+  s_9325a9268beb9c::t_8d690292af34a4 1-184
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "68469365651bb7a8478a94ab92dde6b62de5c97e",
+  "prompts": {},
+  "sessions": {
+    "s_7c93e6e28300ff": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01fa2079-500b-486f-afb5-45b5baf23516",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jake Rains <jake@elevenlabs.io>"
+    },
+    "s_9325a9268beb9c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "59456b88-8da6-48e8-a308-d36d091dc2b5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Jake Rains <jake@elevenlabs.io>"
+    }
+  }
+}
